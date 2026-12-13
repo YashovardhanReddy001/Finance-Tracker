@@ -39,3 +39,21 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Plain env files (.env*.local alone won't catch a standard .env)
+.env
+.env.*
+!.env.example
+
+# Android keystores & local build artifacts
+*.keystore
+*.apk
+*.aab
+
+# Prevent accidental commits of personal KFT exports or repo dumps
+kft-backup-*.json
+kft-ledger-*.csv
+repo_dump*.txt
+
+# Windows
+Thumbs.db
