@@ -172,3 +172,79 @@ test('parseAndValidateBackup rejects malformed JSON and invalid payloads', () =>
     assert.equal(sanitizedGoalDates.state.savingsGoals[1].targetDateISO, '2027-03-15');
   }
 });
+
+test('parseAndValidateBackup rejects dangling transaction accounts and falls back invalid recurring bill accountId', () => {
+  const danglingTxAcc = parseAndValidateBackup(
+    JSON.stringify({
+      accounts: [{ id: 'a1', name: 'Bank', type: 'bank' }],
+      transactions: [
+        {
+          id: 't1',
+          type: 'expense',
+          amountPaise: 500,
+          dateISO: '2026-12-13',
+          accountId: 'missing_acc',
+        },
+      ],
+    })
+  );
+  assert.equal(danglingTxAcc.ok, false);
+
+  const danglingTransferToAcc = parseAndValidateBackup(
+    JSON.stringify({
+      accounts: [{ id: 'a1', name: 'Bank', type: 'bank' }],
+      transactions: [
+        {
+          id: 't1',
+          type: 'transfer',
+          amountPaise: 500,
+          dateISO: '2026-12-13',
+          accountId: 'a1',
+          toAccountId: 'missing_dest',
+        },
+      ],
+    })
+  );
+  assert.equal(danglingTransferToAcc.ok, false);
+
+  const billFallback = parseAndValidateBackup(
+    JSON.stringify({
+      accounts: [
+        { id: 'a_primary', name: 'Primary', type: 'bank' },
+        { id: 'a_cash', name: 'Cash', type: 'cash' },
+      ],
+      transactions: [],
+      recurringBills: [
+        {
+          id: 'bill_missing',
+          title: 'Internet',
+          amountPaise: 100_000,
+          cadence: 'monthly',
+          nextDueDateISO: '2026-12-20',
+        },
+        {
+          id: 'bill_dangling',
+          title: 'Rent',
+          amountPaise: 1_500_000,
+          cadence: 'monthly',
+          nextDueDateISO: '2026-12-25',
+          accountId: 'deleted_acc',
+        },
+        {
+          id: 'bill_valid',
+          title: 'Milk',
+          amountPaise: 50_000,
+          cadence: 'monthly',
+          nextDueDateISO: '2026-12-15',
+          accountId: 'a_cash',
+        },
+      ],
+    })
+  );
+  assert.equal(billFallback.ok, true);
+  if (billFallback.ok) {
+    assert.equal(billFallback.state.recurringBills[0].accountId, 'a_primary');
+    assert.equal(billFallback.state.recurringBills[1].accountId, 'a_primary');
+    assert.equal(billFallback.state.recurringBills[2].accountId, 'a_cash');
+  }
+});

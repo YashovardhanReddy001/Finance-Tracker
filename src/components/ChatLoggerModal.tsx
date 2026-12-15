@@ -111,7 +111,8 @@ export function ChatLoggerModal({
         parsed.queryType,
         state.accounts,
         balances,
-        state.transactions
+        state.transactions,
+        parsed.accountId
       );
       appendMessages([
         userMsg,

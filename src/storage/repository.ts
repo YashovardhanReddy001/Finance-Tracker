@@ -8,50 +8,111 @@ import {
 import type { FinanceState } from '../types/finance';
 
 const STORAGE_KEY = 'kft_finance_state_v1';
+const BACKUP_STORAGE_KEY = 'kft_finance_state_backup_v1';
 const LEGACY_STORAGE_KEY = 'rupeeflow_finance_state_v1';
 
-export async function loadFinanceState(): Promise<FinanceState> {
-  try {
-    let raw = await AsyncStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      raw = await AsyncStorage.getItem(LEGACY_STORAGE_KEY);
-      if (raw) {
-        await AsyncStorage.setItem(STORAGE_KEY, raw);
-      }
-    }
-    if (!raw) {
-      return createEmptyFinanceState();
-    }
-    const parsed = JSON.parse(raw) as Partial<FinanceState>;
-    const fallback = createEmptyFinanceState();
-    return {
-      schemaVersion: CURRENT_SCHEMA_VERSION,
-      themePreference: parsed.themePreference ?? fallback.themePreference,
-      accounts:
-        Array.isArray(parsed.accounts) && parsed.accounts.length > 0
-          ? parsed.accounts
-          : DEFAULT_ACCOUNTS.map((a) => ({ ...a })),
-      categories:
-        Array.isArray(parsed.categories) && parsed.categories.length > 0
-          ? parsed.categories
-          : DEFAULT_CATEGORIES.map((c) => ({ ...c })),
-      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-      budgets: Array.isArray(parsed.budgets) ? parsed.budgets : [],
-      recurringBills: Array.isArray(parsed.recurringBills)
-        ? parsed.recurringBills
-        : [],
-      savingsGoals: Array.isArray(parsed.savingsGoals) ? parsed.savingsGoals : [],
-      hasCompletedSetup: Boolean(parsed.hasCompletedSetup),
-    };
-  } catch {
-    return createEmptyFinanceState();
+export interface LoadFinanceStateResult {
+  state: FinanceState;
+  loadError: string | null;
+}
+
+function parseFinanceStatePayload(raw: string): FinanceState {
+  const parsed = JSON.parse(raw) as unknown;
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error('Stored finance data is not a valid object.');
   }
+  const obj = parsed as Partial<FinanceState>;
+  const fallback = createEmptyFinanceState();
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    themePreference: obj.themePreference ?? fallback.themePreference,
+    accounts:
+      Array.isArray(obj.accounts) && obj.accounts.length > 0
+        ? obj.accounts
+        : DEFAULT_ACCOUNTS.map((a) => ({ ...a })),
+    categories:
+      Array.isArray(obj.categories) && obj.categories.length > 0
+        ? obj.categories
+        : DEFAULT_CATEGORIES.map((c) => ({ ...c })),
+    transactions: Array.isArray(obj.transactions) ? obj.transactions : [],
+    budgets: Array.isArray(obj.budgets) ? obj.budgets : [],
+    recurringBills: Array.isArray(obj.recurringBills) ? obj.recurringBills : [],
+    savingsGoals: Array.isArray(obj.savingsGoals) ? obj.savingsGoals : [],
+    hasCompletedSetup: Boolean(obj.hasCompletedSetup),
+  };
+}
+
+export async function loadFinanceState(): Promise<LoadFinanceStateResult> {
+  let lastError: string | null = null;
+  let readFailed = false;
+
+  let primaryRaw: string | null = null;
+  try {
+    primaryRaw = await AsyncStorage.getItem(STORAGE_KEY);
+  } catch (err) {
+    readFailed = true;
+    lastError =
+      err instanceof Error ? err.message : 'Unable to read local storage.';
+  }
+
+  if (primaryRaw !== null) {
+    try {
+      return { state: parseFinanceStatePayload(primaryRaw), loadError: null };
+    } catch (err) {
+      lastError =
+        err instanceof Error ? err.message : 'Primary stored data is corrupted.';
+    }
+  } else if (!readFailed) {
+    try {
+      const legacyRaw = await AsyncStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw !== null) {
+        const legacyState = parseFinanceStatePayload(legacyRaw);
+        await AsyncStorage.setItem(STORAGE_KEY, legacyRaw).catch(() => {});
+        await AsyncStorage.setItem(BACKUP_STORAGE_KEY, legacyRaw).catch(() => {});
+        return { state: legacyState, loadError: null };
+      }
+    } catch (err) {
+      lastError =
+        err instanceof Error ? err.message : 'Legacy stored data is corrupted.';
+    }
+  }
+
+  try {
+    const mirrorRaw = await AsyncStorage.getItem(BACKUP_STORAGE_KEY);
+    if (mirrorRaw !== null) {
+      const mirrorState = parseFinanceStatePayload(mirrorRaw);
+      await AsyncStorage.setItem(STORAGE_KEY, mirrorRaw).catch(() => {});
+      return { state: mirrorState, loadError: null };
+    }
+  } catch (err) {
+    lastError =
+      err instanceof Error ? err.message : 'Backup mirror data is corrupted.';
+  }
+
+  if (lastError !== null || readFailed) {
+    return {
+      state: createEmptyFinanceState(),
+      loadError: `Could not load your saved local data (${lastError ?? 'storage error'}). Auto-saving is paused to protect existing records.`,
+    };
+  }
+
+  return { state: createEmptyFinanceState(), loadError: null };
 }
 
 export async function saveFinanceState(state: FinanceState): Promise<void> {
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const serialized = JSON.stringify(state);
+  await AsyncStorage.setItem(STORAGE_KEY, serialized);
+  try {
+    await AsyncStorage.setItem(BACKUP_STORAGE_KEY, serialized);
+  } catch (err) {
+    console.warn('Failed to write mirror backup state:', err);
+  }
 }
 
 export async function clearFinanceState(): Promise<void> {
-  await AsyncStorage.multiRemove([STORAGE_KEY, LEGACY_STORAGE_KEY]);
+  await AsyncStorage.multiRemove([
+    STORAGE_KEY,
+    BACKUP_STORAGE_KEY,
+    LEGACY_STORAGE_KEY,
+  ]);
 }

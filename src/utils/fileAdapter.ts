@@ -96,3 +96,29 @@ export async function pickTextFile(
     endAutoLockSuppression(1500);
   }
 }
+
+export async function cleanupExportCache(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    const cacheDir = Paths.cache;
+    if (!cacheDir.exists) return;
+    for (const entry of cacheDir.list()) {
+      if (entry instanceof File) {
+        const name = entry.name;
+        const isExportedCsv =
+          name.startsWith('kft-ledger-') && name.endsWith('.csv');
+        const isExportedBackup =
+          name.startsWith('kft-backup-') && name.endsWith('.json');
+        if (isExportedCsv || isExportedBackup) {
+          try {
+            entry.delete();
+          } catch {
+            // Best-effort cleanup per file
+          }
+        }
+      }
+    }
+  } catch {
+    // Ignore cache enumeration errors on startup
+  }
+}

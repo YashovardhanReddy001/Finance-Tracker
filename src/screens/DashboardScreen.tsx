@@ -40,6 +40,12 @@ export function DashboardScreen({
 }: DashboardScreenProps) {
   const {
     state,
+    storageError,
+    storageErrorKind,
+    isSaveBlocked,
+    clearStorageError,
+    retryLoadStorage,
+    retrySaveStorage,
     palette,
     selectedMonthKey,
     setSelectedMonthKey,
@@ -113,7 +119,8 @@ export function DashboardScreen({
         parsed.queryType,
         state.accounts,
         balances,
-        state.transactions
+        state.transactions,
+        parsed.accountId
       );
       setChatFeedback({ ok: true, text: reply });
       return;
@@ -177,6 +184,62 @@ export function DashboardScreen({
           palette={palette}
         />
       </View>
+
+      {storageError && (
+        <View
+          style={[
+            styles.storageErrorBanner,
+            { backgroundColor: palette.dangerSoft, borderColor: palette.danger },
+          ]}
+        >
+          <View style={styles.storageErrorTop}>
+            <Ionicons name="alert-circle" size={18} color={palette.danger} />
+            <Text style={[styles.storageErrorText, { color: palette.danger }]}>
+              {storageError}
+            </Text>
+            {storageErrorKind !== 'load' && !isSaveBlocked && (
+              <Pressable
+                accessibilityLabel="Dismiss storage error"
+                onPress={clearStorageError}
+              >
+                <Ionicons name="close" size={18} color={palette.danger} />
+              </Pressable>
+            )}
+          </View>
+          <View style={styles.chatFeedbackActions}>
+            <Pressable
+              onPress={() => {
+                if (storageErrorKind === 'load' || isSaveBlocked) {
+                  void retryLoadStorage();
+                } else {
+                  void retrySaveStorage();
+                }
+              }}
+              style={[
+                styles.feedbackBtn,
+                { backgroundColor: palette.surface, borderColor: palette.danger },
+              ]}
+            >
+              <Text style={[styles.feedbackBtnText, { color: palette.danger }]}>
+                {storageErrorKind === 'load' || isSaveBlocked
+                  ? 'Retry Load'
+                  : 'Retry Save'}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => onNavigateTab('settings')}
+              style={[
+                styles.feedbackBtn,
+                { backgroundColor: palette.surface, borderColor: palette.border },
+              ]}
+            >
+              <Text style={[styles.feedbackBtnText, { color: palette.textPrimary }]}>
+                Backup & Reset
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
 
       {/* Conversational Quick-Log Bar */}
       <View
@@ -756,6 +819,23 @@ const styles = StyleSheet.create({
   brandSub: {
     fontSize: 12,
     fontWeight: '500',
+  },
+  storageErrorBanner: {
+    borderRadius: radii.md,
+    borderWidth: 1,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  storageErrorTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  storageErrorText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 18,
   },
   chatBar: {
     flexDirection: 'row',

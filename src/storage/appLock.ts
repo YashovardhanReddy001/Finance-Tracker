@@ -125,7 +125,15 @@ async function stretchPinHash(pin: string, saltHex: string): Promise<string> {
 
 export async function loadLockConfig(): Promise<AppLockConfig> {
   try {
-    const raw = await AsyncStorage.getItem(LOCK_CONFIG_KEY);
+    let raw = await readProtectedItem(LOCK_CONFIG_KEY);
+    if (raw === null) {
+      const legacyRaw = await AsyncStorage.getItem(LOCK_CONFIG_KEY);
+      if (legacyRaw !== null) {
+        await writeProtectedItem(LOCK_CONFIG_KEY, legacyRaw);
+        await AsyncStorage.removeItem(LOCK_CONFIG_KEY);
+        raw = legacyRaw;
+      }
+    }
     if (!raw) return { ...DEFAULT_LOCK_CONFIG };
     const parsed = JSON.parse(raw) as Partial<AppLockConfig>;
     return {
@@ -142,7 +150,7 @@ export async function loadLockConfig(): Promise<AppLockConfig> {
 }
 
 export async function saveLockConfig(config: AppLockConfig): Promise<void> {
-  await AsyncStorage.setItem(LOCK_CONFIG_KEY, JSON.stringify(config));
+  await writeProtectedItem(LOCK_CONFIG_KEY, JSON.stringify(config));
 }
 
 export async function loadLockStatus(): Promise<LockStatus> {
@@ -214,7 +222,8 @@ export async function verifyAppPin(pin: string): Promise<boolean> {
 export async function removeAppPin(): Promise<void> {
   await deleteProtectedItem(SECURE_PIN_KEY);
   await resetPinLockoutState();
-  await saveLockConfig({ ...DEFAULT_LOCK_CONFIG, enabled: false });
+  await deleteProtectedItem(LOCK_CONFIG_KEY);
+  await AsyncStorage.removeItem(LOCK_CONFIG_KEY).catch(() => {});
 }
 
 export async function promptBiometricUnlock(): Promise<{

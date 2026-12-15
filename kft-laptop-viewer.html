@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KFT — Offline Laptop Viewpoint</title>
+  <link id="faviconLink" rel="icon" type="image/png"  />
+  <style>
+    :root {
+      --bg: #F4F7F6;
+      --surface: #FFFFFF;
+      --surface-alt: #ECF2F0;
+      --border: #DCE5E2;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --primary: #0F766E;
+      --primary-soft: #CCFBF1;
+      --primary-text: #115E59;
+      --on-primary: #FFFFFF;
+      --income: #15803D;
+      --income-soft: #DCFCE7;
+      --expense: #BE123C;
+      --expense-soft: #FFE4E6;
+      --transfer: #0369A1;
+      --transfer-soft: #E0F2FE;
+      --warning: #B45309;
+      --warning-soft: #FEF3C7;
+      --danger: #DC2626;
+      --danger-soft: #FEE2E2;
+      --hero-bg: #0D4F4B;
+      --hero-surface: rgba(255, 255, 255, 0.12);
+      --hero-text: #F8FAFC;
+      --hero-muted: #A7F3D0;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090F0E;
+      --surface: #111A18;
+      --surface-alt: #1A2724;
+      --border: #253632;
+      --text-primary: #F1F5F9;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+      --primary: #2DD4BF;
+      --primary-soft: #134E4A;
+      --primary-text: #5EEAD4;
+      --on-primary: #042F2E;
+      --income: #4ADE80;
+      --income-soft: #14532D;
+      --expense: #FB7185;
+      --expense-soft: #4C0519;
+      --transfer: #38BDF8;
+      --transfer-soft: #0C4A6E;
+      --warning: #FBBF24;
+      --warning-soft: #451A03;
+      --danger: #F87171;
+      --danger-soft: #450A0A;
+      --hero-bg: #0F3D39;
+      --hero-surface: rgba(255, 255, 255, 0.10);
+      --hero-text: #F8FAFC;
+      --hero-muted: #99F6E4;
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #000000;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.08s ease;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: transparent;
+    }
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: transparent;
+    }
+    .btn-sm {
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    /* Welcome / Dropzone */
+    .welcome-wrap {
+      max-width: 780px;
+      margin: 36px auto;
+      display: grid;
+      gap: 20px;
+    }
+    .dropzone {
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: 22px;
+      padding: 44px 28px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .drop-logo {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      background: #000000;
+      margin: 0 auto 16px;
+      display: block;
+    }
+    .dropzone h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .dropzone p {
+      margin: 0 auto 22px;
+      max-width: 520px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+    .drop-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .error-banner {
+      margin-top: 16px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+    .steps-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+    .step-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      font-weight: 800;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-title { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+    .step-desc { font-size: 12px; color: var(--text-muted); }
+
+    /* Dashboard Grid */
+    .hidden { display: none !important; }
+    .notice-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      margin-bottom: 18px;
+      font-size: 13px;
+    }
+    .notice-bar.warn {
+      background: var(--warning-soft);
+      border-color: transparent;
+      color: var(--warning);
+    }
+
+    .grid-hero {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 1040px) {
+      .grid-hero, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .hero-card {
+      background: var(--hero-bg);
+      color: var(--hero-text);
+      border: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hero-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--hero-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .hero-networth {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: -0.8px;
+      margin: 4px 0;
+    }
+    .hero-meta {
+      font-size: 12px;
+      color: var(--hero-muted);
+      opacity: 0.92;
+    }
+    .month-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--hero-surface);
+      padding: 4px 6px;
+      border-radius: 12px;
+    }
+    .month-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--hero-text);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .month-btn:hover { background: rgba(255,255,255,0.14); }
+    .month-select {
+      background: transparent;
+      border: none;
+      color: var(--hero-text);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      outline: none;
+      padding: 4px;
+    }
+    .month-select option {
+      background: var(--surface);
+      color: var(--text-primary);
+    }
+
+    .hero-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .hero-kpis { grid-template-columns: repeat(2, 1fr); }
+    }
+    .hero-kpi {
+      background: var(--hero-surface);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .hero-kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--hero-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .hero-kpi-val {
+      font-size: 18px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    /* Account Summary Grid */
+    .type-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .type-box {
+      background: var(--surface-alt);
+      border-radius: 12px;
+      padding: 11px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .type-name { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+    .type-count { font-size: 11px; color: var(--text-muted); }
+    .type-val { font-size: 15px; font-weight: 800; text-align: right; }
+
+    .account-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+    .acc-chip {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .acc-chip:hover { border-color: var(--primary); }
+    .acc-chip.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .acc-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .acc-info { min-width: 0; flex: 1; }
+    .acc-name {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .acc-bal { font-size: 13px; font-weight: 800; }
+
+    /* Charts */
+    .svg-box {
+      width: 100%;
+      position: relative;
+    }
+    .chart-legend {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 5px;
+    }
+    .bar-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--text-primary);
+      color: var(--surface);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+      opacity: 0;
+      transition: opacity 0.1s ease;
+      z-index: 10;
+    }
+
+    .seg-tabs {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .seg-tab.active-expense {
+      background: var(--expense);
+      color: #FFFFFF;
+    }
+    .seg-tab.active-income {
+      background: var(--income);
+      color: #FFFFFF;
+    }
+
+    .donut-layout {
+      display: grid;
+      grid-template-columns: 185px 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+    @media (max-width: 600px) {
+      .donut-layout { grid-template-columns: 1fr; justify-items: center; }
+    }
+    .slice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding-right: 4px;
+      width: 100%;
+    }
+    .slice-row {
+      cursor: pointer;
+      padding: 5px 7px;
+      border-radius: 8px;
+      transition: background 0.12s ease;
+    }
+    .slice-row:hover { background: var(--surface-alt); }
+    .slice-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .slice-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      min-width: 0;
+    }
+    .progress-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    /* Planning & Insights lists */
+    .item-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 310px;
+      overflow-y: auto;
+    }
+    .insight-box {
+      background: var(--surface-alt);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .insight-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .insight-main {
+      font-size: 15px;
+      font-weight: 800;
+      margin-top: 3px;
+    }
+    .insight-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-safe { background: var(--income-soft); color: var(--income); }
+    .badge-warn { background: var(--warning-soft); color: var(--warning); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-info { background: var(--transfer-soft); color: var(--transfer); }
+    .badge-muted { background: var(--surface-alt); color: var(--text-secondary); }
+
+    .plan-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+    }
+    .plan-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .plan-title { font-size: 13px; font-weight: 700; }
+    .plan-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    /* Ledger Table */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: 1.5fr repeat(4, minmax(120px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 960px) {
+      .filter-bar { grid-template-columns: 1fr 1fr; }
+    }
+    .input, .select {
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-primary);
+      padding: 0 11px;
+      font-size: 13px;
+      width: 100%;
+      outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); }
+
+    .ledger-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 9px 14px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 460px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-alt);
+      color: var(--text-secondary);
+      text-align: left;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      z-index: 2;
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-alt); }
+    .text-right { text-align: right; }
+    .amt-income { color: var(--income); font-weight: 800; }
+    .amt-expense { color: var(--expense); font-weight: 800; }
+    .amt-transfer { color: var(--transfer); font-weight: 800; }
+    .empty-msg {
+      padding: 28px 14px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img class="kft-logo-img" alt="KFT Logo" />
+        <div>
+          <div class="brand-title">KFT — Offline Laptop Viewpoint</div>
+          <div class="brand-sub">KYRs Fin Tracker · Analytics &amp; Ledger Companion</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill">100% Offline · In-Memory Only</span>
+        <button id="themeBtn" class="btn" type="button">Dark Mode</button>
+        <button id="loadBtnTop" class="btn hidden" type="button">Load File</button>
+        <button id="lockBtn" class="btn btn-danger hidden" type="button">Lock / Clear View</button>
+      </div>
+    </div>
+  </header>
+
+  <input id="fileInput" type="file" accept=".json,.csv,application/json,text/csv" class="hidden" />
+
+  <main class="container">
+    <!-- Welcome / Dropzone -->
+    <section id="welcomeSection" class="welcome-wrap">
+      <div id="dropzone" class="dropzone">
+        <img class="drop-logo kft-logo-img" alt="KFT Logo" />
+        <h1>Open Your KFT Export Offline</h1>
+        <p>
+          Drop a <strong>.json Full Backup</strong> or <strong>.csv Ledger</strong> exported from your Android phone.
+          Zero internet, zero PG Wi-Fi, and zero browser history—everything clears the moment you close this tab or click <em>Lock / Clear View</em>.
+        </p>
+        <div class="drop-actions">
+          <button id="chooseFileBtn" class="btn btn-primary" type="button">Choose Backup File (.json / .csv)</button>
+          <button id="sampleBtn" class="btn" type="button">Preview with Sample Data</button>
+        </div>
+        <div id="dropError" class="error-banner"></div>
+      </div>
+
+      <div class="steps-card">
+        <div class="step-item">
+          <span class="step-num">1</span>
+          <div>
+            <div class="step-title">Export in KFT on Phone</div>
+            <div class="step-desc">Go to Settings → Export Full JSON Backup (best for balances, budgets, bills &amp; goals).</div>
+          </div>
+        </div>
+        <div class="step-item">
+          <span class="step-num">2</span>
+          <div>
+            <div class="step-title">Transfer Privately</div>
+            <div class="step-desc">Copy via USB cable or Bluetooth directly to your laptop without using shared PG Wi-Fi.</div>
+          </div>
+        </div>
+        <div class="step-item">
+          <span class="step-num">3</span>
+          <div>
+            <div class="step-title">Explore &amp; Clear</div>
+            <div class="step-desc">Inspect 6-month trends, category donuts, and ledger filters, then click Lock View when done.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="dashboardSection" class="hidden">
+      <div id="sourceBanner" class="notice-bar"></div>
+      <div id="csvWarning" class="notice-bar warn hidden">
+        <span>
+          <strong>CSV Ledger Mode:</strong> CSV exports contain transactions only (no opening balances, budgets, recurring bills, or savings goals). Export a <strong>Full JSON Backup</strong> in KFT for exact account balances &amp; planning views.
+        </span>
+      </div>
+
+      <!-- Hero + Accounts -->
+      <div class="grid-hero">
+        <div class="card hero-card">
+          <div class="hero-top">
+            <div>
+              <div class="hero-eyebrow" id="netWorthLabel">Total Net Worth (Active Accounts)</div>
+              <div class="hero-networth" id="netWorthVal">₹0</div>
+              <div class="hero-meta" id="heroSubMeta">0 accounts · 0 transactions</div>
+            </div>
+            <div class="month-nav">
+              <button id="prevMonthBtn" class="month-btn" type="button" title="Previous Month">‹</button>
+              <select id="monthSelect" class="month-select" aria-label="Select Month"></select>
+              <button id="nextMonthBtn" class="month-btn" type="button" title="Next Month">›</button>
+            </div>
+          </div>
+          <div class="hero-kpis">
+            <div class="hero-kpi">
+              <div class="hero-kpi-label">Month Income</div>
+              <div class="hero-kpi-val" id="kpiIncome">₹0</div>
+            </div>
+            <div class="hero-kpi">
+              <div class="hero-kpi-label">Month Expense</div>
+              <div class="hero-kpi-val" id="kpiExpense">₹0</div>
+            </div>
+            <div class="hero-kpi">
+              <div class="hero-kpi-label">Month Net</div>
+              <div class="hero-kpi-val" id="kpiNet">₹0</div>
+            </div>
+            <div class="hero-kpi">
+              <div class="hero-kpi-label">Savings Rate</div>
+              <div class="hero-kpi-val" id="kpiRate">0%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Accounts Breakdown</h2>
+              <div class="card-sub">Click any account to filter the ledger below</div>
+            </div>
+            <button id="clearAccFilterBtn" class="btn btn-sm hidden" type="button">Show All Accounts</button>
+          </div>
+          <div class="type-summary-grid" id="typeSummaryGrid"></div>
+          <div class="account-list" id="accountList"></div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">6-Month Cashflow Trend</h2>
+              <div class="card-sub" id="sixMonthRangeLabel">Last 6 months</div>
+            </div>
+            <div class="chart-legend">
+              <span><span class="legend-dot" style="background: var(--income);"></span>Income</span>
+              <span><span class="legend-dot" style="background: var(--expense);"></span>Expense</span>
+            </div>
+          </div>
+          <div class="svg-box" id="barChartContainer">
+            <div id="barTooltip" class="bar-tooltip"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Category Breakdown</h2>
+              <div class="card-sub">Click a category to filter ledger entries</div>
+            </div>
+            <div class="seg-tabs">
+              <button id="catExpTab" class="seg-tab active-expense" type="button">Expense</button>
+              <button id="catIncTab" class="seg-tab" type="button">Income</button>
+            </div>
+          </div>
+          <div id="donutSection"></div>
+        </div>
+      </div>
+
+      <!-- Insights + Budgets + Bills/Goals -->
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Monthly Insights</h2>
+            <span class="card-sub" id="insightsMonthLabel"></span>
+          </div>
+          <div id="insightsList" class="item-stack"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Budgets</h2>
+            <span class="card-sub" id="budgetsCountLabel">0 active</span>
+          </div>
+          <div id="budgetsList" class="item-stack"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Bills &amp; Goals</h2>
+            <div class="seg-tabs">
+              <button id="billsTab" class="seg-tab active-expense" type="button" style="background: var(--primary); color: var(--on-primary);">Bills</button>
+              <button id="goalsTab" class="seg-tab" type="button">Goals</button>
+            </div>
+          </div>
+          <div id="billsGoalsList" class="item-stack"></div>
+        </div>
+      </div>
+
+      <!-- Full Ledger Table -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Transaction Ledger</h2>
+            <div class="card-sub">Search, filter, and export custom CSV slices offline</div>
+          </div>
+          <button id="exportCsvBtn" class="btn btn-sm" type="button">Download Filtered CSV</button>
+        </div>
+
+        <div class="filter-bar">
+          <input id="searchInput" class="input" type="search" placeholder="Search note, category, or account..." />
+          <select id="scopeSelect" class="select">
+            <option value="month">Selected Month</option>
+            <option value="all">All Months</option>
+          </select>
+          <select id="typeSelect" class="select">
+            <option value="all">All Types</option>
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+            <option value="transfer">Transfer</option>
+          </select>
+          <select id="accountSelect" class="select"></select>
+          <select id="sortSelect" class="select">
+            <option value="date_desc">Date: Newest First</option>
+            <option value="date_asc">Date: Oldest First</option>
+            <option value="amt_desc">Amount: High → Low</option>
+            <option value="amt_asc">Amount: Low → High</option>
+          </select>
+        </div>
+
+        <div class="ledger-summary" id="ledgerSummary"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Note</th>
+                <th>Category</th>
+                <th>Account / Flow</th>
+                <th class="text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+      const KFT_LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAABCfUlEQVR4nO2dB7gURdb3G0SMBBUETIABMIBKMGEAERFUTCtiWNOuIKK77+KqGPA1oesaVsxhze8qmBFBUUwooIggoigYEAFdRAUFwYD09/zq499PTd+emb73ztyeO13/5znPzPR0V1d31Tl16tQ5p+p4nud7Dg4OqUTdpCvg4OCQHJwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwAcHBIMZwASCHq1q1rSNhggw28OnXqJFonh2TgBECKIKbfc889vRYtWgTH27Zt6+24444Z5zikA661U4hDDz3U23jjjYPfTZs2NceA0wTSBScAUgIYe82aNd5mm23mHXjggd6qVauC/zh+yCGHePXr1/d+//13JwRSBCcAUgJUexh7r732Mur+zz//HPy3cuVKr0uXLsE0wAmA9MAJgBTB933viCOO8DbccEPzXVi9erXXoEEDr0+fPua3EwDpgRMAKQAMjWq/6aabet26dTMMH8XkvXr18tZdd10zJXBCIB1wAiAFkGV/jz328Lbffnsz/7cZnP8RCp07d/bat29vtAO3GpAOuFZOARjRQd++fSNHdmkIG220kTEGAnuK4FC+cAKgzAFzw8ybbLKJ16NHD3OM32EGl2DADlCvXj0nAFICJwDKHFLl999/f69169bmO8wtrSAsAJgCdOzY0ZyzzjrrJFBjh5qEEwBlDjH6wQcfbAx8YvbwVECaQsOGDb2ePXsmUleHmocTAGUMMTXWf83tc50r9O7d2wgL5xRU/nACoIwh5mXpr1WrVnnn9RIYu+++uyG7DIfyhBMAKQAjOrYARvR84BwchZxTUDrgBECZAoZn/t+sWTOjAYSZOZ82gB0AQeCmAeUNJwDKFDL07bPPPsb5B4aPIwC0atCpUyezImAfcyg/uJYtU2it/7DDDjO/7WW/KD8AG5y73nrreYcffniN1NUhOTgBUMbqf/Pmzc36f7alvyjY5xx00EHGO9BNA8oXTgCUIcTs++67r7fttttW2rdfqwEdOnTwdt11V3PMTQPKE65VyxCM/jAwWX5g3Mq69UoAkCuQFQTgXIPLE04AlBnEvKj/BxxwQHCsqkAAYA8Iuw47lAecACgzSFXv3r27t80220TG9lfGFkCWIFYSgIsNKD84AVBmEMOT3AOGjVLd860ChJ2C7ChCh/KCEwBlqv6T+DOb8U42gjjlAeIIWA1wmYLKD04AlKn6v8UWW5jv2RKAxIkLUHm77LKLSRqarTyH2gsnAMoEYmo+8eNH/UeFr67aLqcgFxtQnnACoMzy/m+99dZe165dM1KBFwLEEzRq1MgIFecTUD5wLVkmEKPD/C1btizYfF2CBacgQoTjehQ61A44AVAmkKqP/37cOX4c6DymASQVjbuC4FA74ARALQcMShJPPsn5pzX7fAxeFSbGuNi4cWMzBcDG4DSB2g8nAGoZZJ2HAbXOT05/5uZ77713LPU/PIrnY2RpFO3atTMJQ3U/jiF8qEch7Q0ONYd6NXgvhyrCXpILW/bXX399E/AD4w8YMCBYCcjFjOH/yf+X73zK5V6DBw82AmbBggXeZ599ZoSBDQQC/zvX4dqB1AsAhc6WKtMrhbfSeeGZR34//PwZ8XHV3WGHHYyFHnBeZV1246jzMgYeffTRhpYsWeJ98skn3syZM71JkyZ5kydPNkLBFgjSUErx/Tr8f9DqqbXoMFppnzx18KQhVdrO38fGnTA8xDwci7xSfAtS+/Op/vy/ePFir02bNt6PP/5ojuPqO2HChIxzskHvKLwUuGLFCu+dd97xXnvtNe+VV17x3n77be+3334L/nfCoHThp43q1q1rPtu0aeP3798/OL7OOuskUp86deqYOqle0HrrrecfdNBB/i233OJ/+umnvo01a9b4q1evDojf+cA5v//+u/n8+uuv/YYNGwb3Ovjgg81xnRMHdh3C1/zyyy/+9OnT/csuu8zfY489Mp6Vd2w/pyMvaUq8AokQnZDOeMcdd/iPPfaYv9lmmwXHYciaqkdY6Gy//fb+0KFDDQOFIWbLxfD8L+L83377zZAYHCxevNhv0KBBcM8+ffpUEBS6zr5nrvvaAsHGqlWr/FdeecX/05/+5Ddr1qyC0Eu6H3iOEq9AIqTO16JFC//bb7/158yZ4/fu3bvC/8W+v2jffff177vvPv+7777LYCoxby6GjxqFo8DIvHLlSn/27Nn+xhtvHNz7kEMO8X/44Qd/xYoV/q+//pq3HN0zX72ou43PP//cv+aaa/x27dplvIdSEAR1UiqQUm0DkAHwzDPP9O644w7vl19+8W655Rbvqquu8n744Qczb40bOVeZe9rLcGzZNWjQIBO+SwYeoPm/5tnhbL7K0RdeeuM/5vVfffWVsdDPnz/fW7RokTHYLVu2zBBzdT7nzJkT1IFIPwyJGBixN7DWj1GRlOJbbbWVWWXAx6BFixbmHBv2vF42CNVJzynC5gK+//5778knn/Tuuusu791338141iRsBLYhuFSNwsVE4lIoaanPaPjGG28EI9WkSZP8ffbZJzivECNDeITp0aOHP3r06AyVOdtILrU8/B+j9fvvv+8/8sgj/sUXX+wfdthh/nbbbWfU+0KOZvXq1TM2gx133NE/9thj/SuvvNJ/+umn/U8++aRCnXJNU6Q5CEuXLvXvvPNOf5dddsmYEtXUFKyO1Sbrrruuf/zxx5v3V6g2ryWUeAUSJTV0r169zHwVNVmd8+9//7tfv379ancI+9rddtvNf/jhh4P7ZFPzxfThOfXChQv9sWPH+ueee64xsMl2ke2+MC8EY8kAF/UsOq7zdE0uZtxiiy387t27+1dccYWZ59vTl1wCjWN6fsB11157rb/11ltHvrNCE89k2166dOniv/baa/4///nPkpmS1CAlXoHESY3+0EMPmQ6JIBCeffZZv3379kHHqUznsA2KzZs396+66ipjb7AZIWq0D8+vv/rqK//JJ5/0TznlFH+HHXaIvA8Mq+fgnoUcRVWeBAT3CpfP7913393/29/+5r/88sv+smXLMp4zSivQswpoFAMHDswQuoXWBmzG32abbfwbb7zR//nnn/1p06aZlRc9S9J9sgYp8QokTmJqVNxvvvnGdFamBBgGwYIFC4wVW+fFUVPtjnb00Uf7M2fODDp6rhHfVu+nTJnin3feeX7btm0jR7CaXrEI18HWGsL/7bXXXv7VV1/tf/jhhxVG/6hnt42PL7zwgr/nnntWaJ/qtrHe1YYbbuifffbZxigpDWTXXXct2L1qGSVegZIgNfywYcNMp5g8ebJZFWCuKzz44IOBmpptlLWPb7XVVv4999wTWMNzzY0FrPGPP/6437dvX3+jjTbKKLfU19CjhEGTJk38008/3UwRpPZH2TPCdg6Y8sILLwxWK6r63GGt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"; document.getElementById("faviconLink").href = KFT_LOGO; document.querySelectorAll(".kft-logo-img").forEach((img) => { img.src = KFT_LOGO; });
+
+      const MONTH_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      const MONTH_LONG = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      const OVERALL_BUDGET_CATEGORY_ID = "__overall__";
+      const VALID_ACC_TYPES = new Set(["bank", "cash", "card", "wallet"]);
+      const VALID_TX_TYPES = new Set(["expense", "income", "transfer"]);
+      const VALID_CADENCES = new Set(["weekly", "monthly", "yearly"]);
+      const MONTH_KEY_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+      const state = {
+        data: null,
+        sourceName: "",
+        sourceKind: "json", // "json" | "csv" | "sample"
+        exportedAt: null,
+        selectedMonthKey: "",
+        breakdownKind: "expense",
+        planningTab: "bills",
+        filterAccountId: "all",
+        filterCategoryId: "all",
+      };
+
+      // ---------- Utilities matching KFT src/utils/* ----------
+      function esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function todayISO() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + day;
+      }
+
+      function daysInMonth(year, month1To12) {
+        return new Date(year, month1To12, 0).getDate();
+      }
+
+      function isValidISODate(dateISO) {
+        if (typeof dateISO !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) return false;
+        const parts = dateISO.split("-").map(Number);
+        const y = parts[0], m = parts[1], d = parts[2];
+        if (m < 1 || m > 12 || d < 1) return false;
+        return d <= daysInMonth(y, m);
+      }
+
+      function addDaysISO(dateISO, days) {
+        const parts = dateISO.split("-").map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2] + days);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + day;
+      }
+
+      function getMonthKey(dateISO) {
+        return String(dateISO || "").slice(0, 7);
+      }
+
+      function shiftMonthKey(monthKey, delta) {
+        const parts = monthKey.split("-").map(Number);
+        const d = new Date(parts[0], parts[1] - 1 + delta, 1);
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      }
+
+      function getRecentMonthKeys(endMonthKey, count) {
+        const keys = [];
+        for (let i = count - 1; i >= 0; i--) {
+          keys.push(shiftMonthKey(endMonthKey, -i));
+        }
+        return keys;
+      }
+
+      function formatMonthLabel(monthKey, compact) {
+        const parts = String(monthKey).split("-").map(Number);
+        const y = parts[0], m = parts[1];
+        if (!y || !m || m < 1 || m > 12) return monthKey;
+        if (compact) return MONTH_SHORT[m - 1] + " '" + String(y).slice(-2);
+        return MONTH_LONG[m - 1] + " " + y;
+      }
+
+      function formatShortDate(dateISO) {
+        if (!isValidISODate(dateISO)) return dateISO;
+        const parts = dateISO.split("-").map(Number);
+        return parts[2] + " " + MONTH_SHORT[parts[1] - 1];
+      }
+
+      function diffDaysISO(fromISO, toISO) {
+        if (!isValidISODate(fromISO) || !isValidISODate(toISO)) return 0;
+        const a = fromISO.split("-").map(Number);
+        const b = toISO.split("-").map(Number);
+        const da = Date.UTC(a[0], a[1] - 1, a[2]);
+        const db = Date.UTC(b[0], b[1] - 1, b[2]);
+        return Math.round((db - da) / 86400000);
+      }
+
+      function formatIndianGrouping(digits) {
+        const cleaned = digits.replace(/^0+(?=\d)/, "") || "0";
+        if (cleaned.length <= 3) return cleaned;
+        const lastThree = cleaned.slice(-3);
+        const rest = cleaned.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",");
+        return rest + "," + lastThree;
+      }
+
+      function formatINR(paise, opts) {
+        opts = opts || {};
+        const rounded = Math.round(Number.isFinite(paise) ? paise : 0);
+        const isNeg = rounded < 0;
+        const abs = Math.abs(rounded);
+        const whole = Math.floor(abs / 100);
+        const rem = abs % 100;
+        const grouped = formatIndianGrouping(String(whole));
+        const showDec = rem !== 0;
+        const dec = showDec ? "." + String(rem).padStart(2, "0") : "";
+        let sign = "";
+        if (isNeg) sign = "-";
+        else if (opts.showSign && rounded > 0) sign = "+";
+        return sign + "₹" + grouped + dec;
+      }
+
+      function formatCompactINR(paise) {
+        const rounded = Math.round(Number.isFinite(paise) ? paise : 0);
+        const sign = rounded < 0 ? "-" : "";
+        const rupees = Math.abs(rounded) / 100;
+        if (rupees >= 10000000) return sign + "₹" + (rupees / 10000000).toFixed(2).replace(/\.?0+$/, "") + "Cr";
+        if (rupees >= 100000) return sign + "₹" + (rupees / 100000).toFixed(2).replace(/\.?0+$/, "") + "L";
+        if (rupees >= 1000) return sign + "₹" + (rupees / 1000).toFixed(1).replace(/\.0$/, "") + "K";
+        return sign + "₹" + Math.round(rupees);
+      }
+
+      function isGoalContribution(tx) {
+        return Boolean(tx && tx.goalId);
+      }
+
+      function computeAllAccountBalances(accounts, transactions) {
+        const balances = {};
+        for (const acc of accounts) balances[acc.id] = acc.openingBalancePaise;
+        for (const tx of transactions) {
+          if (tx.type === "income") {
+            if (tx.accountId in balances) balances[tx.accountId] += tx.amountPaise;
+          } else if (tx.type === "expense") {
+            if (tx.accountId in balances) balances[tx.accountId] -= tx.amountPaise;
+          } else if (tx.type === "transfer") {
+            if (tx.accountId in balances) balances[tx.accountId] -= tx.amountPaise;
+            if (tx.toAccountId && tx.toAccountId in balances) balances[tx.toAccountId] += tx.amountPaise;
+          }
+        }
+        return balances;
+      }
+
+      function computeNetWorthPaise(accounts, balances) {
+        return accounts
+          .filter((a) => !a.archived)
+          .reduce((sum, a) => sum + (balances[a.id] ?? a.openingBalancePaise), 0);
+      }
+
+      function computeAccountTypeTotals(accounts, balances) {
+        const totals = {
+          bank: { count: 0, totalPaise: 0 },
+          wallet: { count: 0, totalPaise: 0 },
+          cash: { count: 0, totalPaise: 0 },
+          card: { count: 0, totalPaise: 0 },
+        };
+        for (const acc of accounts) {
+          if (acc.archived) continue;
+          const bucket = totals[acc.type] || totals.bank;
+          bucket.count += 1;
+          bucket.totalPaise += balances[acc.id] ?? acc.openingBalancePaise;
+        }
+        return totals;
+      }
+
+      function computeMonthCashflow(transactions, monthKey) {
+        let incomePaise = 0, expensePaise = 0, transferPaise = 0, goalSavedPaise = 0, transactionCount = 0;
+        for (const tx of transactions) {
+          if (getMonthKey(tx.dateISO) !== monthKey) continue;
+          transactionCount += 1;
+          if (tx.type === "income") incomePaise += tx.amountPaise;
+          else if (tx.type === "expense") {
+            if (isGoalContribution(tx)) goalSavedPaise += tx.amountPaise;
+            else expensePaise += tx.amountPaise;
+          } else if (tx.type === "transfer") transferPaise += tx.amountPaise;
+        }
+        const netPaise = incomePaise - expensePaise;
+        const savingsRatePercent = incomePaise > 0 ? Math.round((netPaise / incomePaise) * 100) : 0;
+        return { monthKey, incomePaise, expensePaise, netPaise, transferPaise, goalSavedPaise, savingsRatePercent, transactionCount };
+      }
+
+      function computeCategoryBreakdown(transactions, categories, monthKey, kind) {
+        const catMap = new Map(categories.map((c) => [c.id, c]));
+        const totals = new Map();
+        let grandTotal = 0;
+        for (const tx of transactions) {
+          if (tx.type !== kind || getMonthKey(tx.dateISO) !== monthKey) continue;
+          if (kind === "expense" && isGoalContribution(tx)) continue;
+          const catId = tx.categoryId || "unknown";
+          const cur = totals.get(catId) || { totalPaise: 0, count: 0 };
+          cur.totalPaise += tx.amountPaise;
+          cur.count += 1;
+          totals.set(catId, cur);
+          grandTotal += tx.amountPaise;
+        }
+        const slices = [];
+        for (const [catId, data] of totals.entries()) {
+          const cat = catMap.get(catId) || { id: catId, name: "Uncategorized", kind, color: "#64748B" };
+          slices.push({
+            category: cat,
+            totalPaise: data.totalPaise,
+            count: data.count,
+            percentage: grandTotal > 0 ? (data.totalPaise / grandTotal) * 100 : 0,
+          });
+        }
+        return slices.sort((a, b) => b.totalPaise - a.totalPaise);
+      }
+
+      function computeBudgetStatuses(budgets, transactions, categories, monthKey) {
+        const catMap = new Map(categories.map((c) => [c.id, c]));
+        const spendByCat = new Map();
+        let totalMonthExpense = 0;
+        for (const tx of transactions) {
+          if (tx.type !== "expense" || isGoalContribution(tx) || getMonthKey(tx.dateISO) !== monthKey) continue;
+          totalMonthExpense += tx.amountPaise;
+          if (tx.categoryId) spendByCat.set(tx.categoryId, (spendByCat.get(tx.categoryId) || 0) + tx.amountPaise);
+        }
+        return budgets
+          .filter((b) => b.monthKey === monthKey)
+          .map((budget) => {
+            const isOverall = budget.categoryId === OVERALL_BUDGET_CATEGORY_ID;
+            const cat = isOverall ? null : catMap.get(budget.categoryId);
+            const spentPaise = isOverall ? totalMonthExpense : (spendByCat.get(budget.categoryId) || 0);
+            const limitPaise = Math.max(0, budget.limitPaise);
+            const remainingPaise = limitPaise - spentPaise;
+            const ratio = limitPaise > 0 ? spentPaise / limitPaise : (spentPaise > 0 ? 1 : 0);
+            const level = ratio >= 1 ? "exceeded" : ratio >= 0.75 ? "warning" : "safe";
+            return {
+              budget,
+              title: isOverall ? "Overall Monthly Budget" : (cat ? cat.name : "Category Budget"),
+              color: isOverall ? "#0F766E" : (cat ? cat.color : "#64748B"),
+              isOverall,
+              spentPaise,
+              limitPaise,
+              remainingPaise,
+              ratio,
+              level,
+            };
+          })
+          .sort((a, b) => {
+            if (a.isOverall && !b.isOverall) return -1;
+            if (!a.isOverall && b.isOverall) return 1;
+            return b.ratio - a.ratio;
+          });
+      }
+
+      function computeSixMonthSeries(transactions, endMonthKey, count) {
+        const keys = getRecentMonthKeys(endMonthKey, count);
+        const map = new Map(keys.map((k) => [k, { incomePaise: 0, expensePaise: 0 }]));
+        for (const tx of transactions) {
+          const b = map.get(getMonthKey(tx.dateISO));
+          if (!b) continue;
+          if (tx.type === "income") b.incomePaise += tx.amountPaise;
+          else if (tx.type === "expense" && !isGoalContribution(tx)) b.expensePaise += tx.amountPaise;
+        }
+        return keys.map((key) => {
+          const d = map.get(key);
+          return { monthKey: key, label: formatMonthLabel(key, true).split(" ")[0], incomePaise: d.incomePaise, expensePaise: d.expensePaise };
+        });
+      }
+
+      function computeTopInsights(transactions, categories, monthKey, prevMonthKey) {
+        const breakdown = computeCategoryBreakdown(transactions, categories, monthKey, "expense");
+        let largestExpense = null, currentExpense = 0, prevExpense = 0;
+        for (const tx of transactions) {
+          if (tx.type !== "expense" || isGoalContribution(tx)) continue;
+          const mk = getMonthKey(tx.dateISO);
+          if (mk === monthKey) {
+            currentExpense += tx.amountPaise;
+            if (!largestExpense || tx.amountPaise > largestExpense.amountPaise) largestExpense = tx;
+          } else if (mk === prevMonthKey) {
+            prevExpense += tx.amountPaise;
+          }
+        }
+        const expenseChangePercent = prevExpense > 0 ? Math.round(((currentExpense - prevExpense) / prevExpense) * 100) : null;
+        return { largestExpense, topCategory: breakdown[0] || null, previousMonthExpensePaise: prevExpense, expenseChangePercent };
+      }
+
+      // ---------- Backup JSON & CSV Validation / Parsing ----------
+      function isRecord(v) {
+        return typeof v === "object" && v !== null && !Array.isArray(v);
+      }
+
+      function parseBackupJSON(rawText) {
+        let parsed;
+        try { parsed = JSON.parse(rawText); } catch { return { ok: false, error: "Selected file is not valid JSON." }; }
+        if (!isRecord(parsed)) return { ok: false, error: "Backup root must be a JSON object." };
+        const exportedAt = typeof parsed.exportedAt === "string" ? parsed.exportedAt : null;
+        const d = (parsed.app === "kft" || parsed.app === "rupeeflow") && isRecord(parsed.data) ? parsed.data : parsed;
+        if (!Array.isArray(d.accounts) || !Array.isArray(d.transactions)) {
+          return { ok: false, error: "Backup does not contain valid accounts and transactions arrays." };
+        }
+        if (d.accounts.length === 0) return { ok: false, error: "Backup must contain at least one account." };
+
+        const accounts = [];
+        for (const raw of d.accounts) {
+          if (!isRecord(raw) || typeof raw.id !== "string" || typeof raw.name !== "string") {
+            return { ok: false, error: "Invalid account entry in backup file." };
+          }
+          accounts.push({
+            id: raw.id,
+            name: raw.name,
+            type: VALID_ACC_TYPES.has(raw.type) ? raw.type : "bank",
+            openingBalancePaise: typeof raw.openingBalancePaise === "number" && Number.isFinite(raw.openingBalancePaise) ? Math.round(raw.openingBalancePaise) : 0,
+            color: typeof raw.color === "string" ? raw.color : "#0F766E",
+            archived: Boolean(raw.archived),
+          });
+        }
+
+        const accountIds = new Set(accounts.map((a) => a.id));
+
+        const categories = Array.isArray(d.categories)
+          ? d.categories.filter((c) => isRecord(c) && typeof c.id === "string" && typeof c.name === "string").map((c) => ({
+              id: String(c.id),
+              name: String(c.name),
+              kind: c.kind === "income" ? "income" : "expense",
+              color: typeof c.color === "string" ? c.color : "#64748B",
+            }))
+          : [];
+
+        const transactions = [];
+        for (const raw of d.transactions) {
+          if (!isRecord(raw) || typeof raw.id !== "string" || !isValidISODate(raw.dateISO) || typeof raw.accountId !== "string" || !VALID_TX_TYPES.has(raw.type) || typeof raw.amountPaise !== "number" || !Number.isFinite(raw.amountPaise) || raw.amountPaise < 0) {
+            return { ok: false, error: "Invalid transaction entry in backup file." };
+          }
+          if (!accountIds.has(raw.accountId)) {
+            return { ok: false, error: 'Transaction "' + raw.id + '" references unknown account "' + raw.accountId + '".' };
+          }
+          if (raw.type === "transfer") {
+            if (typeof raw.toAccountId !== "string" || raw.toAccountId.length === 0 || raw.toAccountId === raw.accountId) {
+              return { ok: false, error: "Invalid transfer transaction in backup file." };
+            }
+            if (!accountIds.has(raw.toAccountId)) {
+              return { ok: false, error: 'Transfer "' + raw.id + '" references unknown destination account "' + raw.toAccountId + '".' };
+            }
+          }
+          transactions.push({
+            id: raw.id,
+            type: raw.type,
+            amountPaise: Math.round(raw.amountPaise),
+            dateISO: raw.dateISO,
+            accountId: raw.accountId,
+            toAccountId: typeof raw.toAccountId === "string" ? raw.toAccountId : undefined,
+            categoryId: typeof raw.categoryId === "string" ? raw.categoryId : undefined,
+            note: typeof raw.note === "string" ? raw.note : "",
+            goalId: typeof raw.goalId === "string" ? raw.goalId : undefined,
+            createdAt: typeof raw.createdAt === "string" ? raw.createdAt : raw.dateISO + "T00:00:00.000Z",
+          });
+        }
+
+        const budgets = Array.isArray(d.budgets)
+          ? d.budgets.filter((b) => isRecord(b) && typeof b.id === "string" && typeof b.categoryId === "string" && typeof b.monthKey === "string" && MONTH_KEY_REGEX.test(b.monthKey) && typeof b.limitPaise === "number" && Number.isFinite(b.limitPaise)).map((b) => ({
+              id: String(b.id),
+              categoryId: String(b.categoryId),
+              monthKey: String(b.monthKey),
+              limitPaise: Math.max(0, Math.round(b.limitPaise)),
+            }))
+          : [];
+
+        const recurringBills = Array.isArray(d.recurringBills)
+          ? d.recurringBills.filter((rb) => isRecord(rb) && typeof rb.id === "string" && typeof rb.title === "string" && isValidISODate(rb.nextDueDateISO) && typeof rb.amountPaise === "number" && Number.isFinite(rb.amountPaise)).map((rb) => ({
+              id: String(rb.id),
+              title: String(rb.title),
+              amountPaise: Math.max(0, Math.round(rb.amountPaise)),
+              cadence: VALID_CADENCES.has(rb.cadence) ? rb.cadence : "monthly",
+              nextDueDateISO: String(rb.nextDueDateISO),
+              active: rb.active !== false,
+              lastPaidDateISO: typeof rb.lastPaidDateISO === "string" && isValidISODate(rb.lastPaidDateISO) ? rb.lastPaidDateISO : undefined,
+            }))
+          : [];
+
+        const savingsGoals = Array.isArray(d.savingsGoals)
+          ? d.savingsGoals.filter((g) => isRecord(g) && typeof g.id === "string" && typeof g.title === "string" && typeof g.targetPaise === "number" && Number.isFinite(g.targetPaise)).map((g) => ({
+              id: String(g.id),
+              title: String(g.title),
+              targetPaise: Math.max(0, Math.round(g.targetPaise)),
+              savedPaise: typeof g.savedPaise === "number" && Number.isFinite(g.savedPaise) ? Math.max(0, Math.round(g.savedPaise)) : 0,
+              targetDateISO: typeof g.targetDateISO === "string" && isValidISODate(g.targetDateISO) ? g.targetDateISO : undefined,
+              color: typeof g.color === "string" ? g.color : "#0F766E",
+            }))
+          : [];
+
+        return { ok: true, exportedAt, state: { accounts, categories, transactions, budgets, recurringBills, savingsGoals } };
+      }
+
+      function parseCSVRows(text) {
+        const rows = [];
+        let row = [], cell = "", inQuotes = false;
+        const clean = text.replace(/^\uFEFF/, "");
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (clean[i + 1] === '"') { cell += '"'; i++; }
+              else inQuotes = false;
+            } else {
+              cell += ch;
+            }
+          } else {
+            if (ch === '"') inQuotes = true;
+            else if (ch === ",") { row.push(cell); cell = ""; }
+            else if (ch === "\r") {
+              if (clean[i + 1] === "\n") i++;
+              row.push(cell); rows.push(row); row = []; cell = "";
+            } else if (ch === "\n") {
+              row.push(cell); rows.push(row); row = []; cell = "";
+            } else {
+              cell += ch;
+            }
+          }
+        }
+        if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
+        return rows.filter((r) => r.some((c) => c.trim() !== ""));
+      }
+
+      function parseCSVBackup(rawText) {
+        const rows = parseCSVRows(rawText);
+        if (rows.length < 2) return { ok: false, error: "CSV file has no data rows." };
+        const header = rows[0].map((h) => h.trim());
+        const idx = {
+          id: header.indexOf("ID"),
+          date: header.indexOf("Date"),
+          type: header.indexOf("Type"),
+          amount: header.indexOf("Amount_INR"),
+          category: header.indexOf("Category"),
+          account: header.indexOf("Account"),
+          toAccount: header.indexOf("To_Account"),
+          note: header.indexOf("Note"),
+        };
+        if (idx.date === -1 || idx.type === -1 || idx.amount === -1 || idx.account === -1) {
+          return { ok: false, error: "CSV header must include Date, Type, Amount_INR, and Account." };
+        }
+
+        const paletteColors = ["#0F766E","#0284C7","#15803D","#7C3AED","#EA580C","#DB2777","#D97706","#4F46E5"];
+        const accMap = new Map();
+        const catMap = new Map();
+        const transactions = [];
+
+        function getOrCreateAcc(name) {
+          const label = (name || "Account").trim();
+          if (!accMap.has(label)) {
+            const lower = label.toLowerCase();
+            const type = lower.includes("cash") ? "cash" : lower.includes("wallet") || lower.includes("paytm") || lower.includes("lite") ? "wallet" : lower.includes("card") ? "card" : "bank";
+            const id = "csv_acc_" + (accMap.size + 1);
+            accMap.set(label, { id, name: label, type, openingBalancePaise: 0, color: paletteColors[accMap.size % paletteColors.length], archived: false });
+          }
+          return accMap.get(label).id;
+        }
+
+        function getOrCreateCat(name, kind) {
+          const label = (name || "Uncategorized").trim();
+          const key = kind + "::" + label;
+          if (!catMap.has(key)) {
+            catMap.set(key, { id: "csv_cat_" + (catMap.size + 1), name: label, kind, color: paletteColors[catMap.size % paletteColors.length] });
+          }
+          return catMap.get(key).id;
+        }
+
+        for (let r = 1; r < rows.length; r++) {
+          const cols = rows[r];
+          const dateISO = (cols[idx.date] || "").trim();
+          const type = (cols[idx.type] || "").trim().toLowerCase();
+          const amtNum = Number((cols[idx.amount] || "").trim());
+          if (!isValidISODate(dateISO) || !VALID_TX_TYPES.has(type) || !Number.isFinite(amtNum) || amtNum < 0) continue;
+
+          const rawAccountName = (cols[idx.account] || "Account").trim() || "Account";
+          const toName = idx.toAccount !== -1 ? (cols[idx.toAccount] || "").trim() : "";
+          if (type === "transfer" && (!toName || toName === rawAccountName)) {
+            continue;
+          }
+
+          const accountId = getOrCreateAcc(rawAccountName);
+          const toAccountId = type === "transfer" ? getOrCreateAcc(toName) : undefined;
+          if (type === "transfer" && (!toAccountId || toAccountId === accountId)) {
+            continue;
+          }
+          const catName = idx.category !== -1 ? cols[idx.category] : "";
+          const categoryId = type === "transfer" ? undefined : getOrCreateCat(catName, type);
+
+          transactions.push({
+            id: idx.id !== -1 && cols[idx.id] ? cols[idx.id].trim() : "csv_tx_" + r,
+            type,
+            amountPaise: Math.round(amtNum * 100),
+            dateISO,
+            accountId,
+            toAccountId,
+            categoryId,
+            note: idx.note !== -1 ? (cols[idx.note] || "").trim() : "",
+            createdAt: dateISO + "T09:00:00.000Z",
+          });
+        }
+
+        if (transactions.length === 0) return { ok: false, error: "No valid KFT transaction rows found in CSV." };
+        return {
+          ok: true,
+          exportedAt: null,
+          state: {
+            accounts: Array.from(accMap.values()),
+            categories: Array.from(catMap.values()),
+            transactions,
+            budgets: [],
+            recurringBills: [],
+            savingsGoals: [],
+          },
+        };
+      }
+
+      // ---------- Built-in Sample Preview Matching sampleData.ts ----------
+      function buildSampleState() {
+        const ref = todayISO();
+        const curM = getMonthKey(ref);
+        const curName = formatMonthLabel(curM).split(" ")[0];
+        const m1 = shiftMonthKey(curM, -1);
+        const m2 = shiftMonthKey(curM, -2);
+        const m3 = shiftMonthKey(curM, -3);
+        const m4 = shiftMonthKey(curM, -4);
+        const m5 = shiftMonthKey(curM, -5);
+        const monthStart = curM + "-01";
+        const refDay = Number(ref.slice(8, 10)) || 1;
+        const clampDay = (d) => curM + "-" + String(Math.max(1, Math.min(d, refDay))).padStart(2, "0");
+        const clampBack = (days) => { const c = addDaysISO(ref, -days); return c < monthStart ? monthStart : c; };
+
+        const accounts = [
+          { id: "acc_hdfc", name: "HDFC Savings / UPI", type: "bank", openingBalancePaise: 4850000, color: "#0F766E", archived: false },
+          { id: "acc_sbi", name: "SBI Reserve Bank", type: "bank", openingBalancePaise: 2200000, color: "#0D9488", archived: false },
+          { id: "acc_cash", name: "Cash in Hand", type: "cash", openingBalancePaise: 420000, color: "#15803D", archived: false },
+          { id: "acc_upi_lite", name: "UPI Lite Wallet", type: "wallet", openingBalancePaise: 185000, color: "#0284C7", archived: false },
+          { id: "acc_paytm", name: "Paytm Wallet", type: "wallet", openingBalancePaise: 240000, color: "#2563EB", archived: false },
+          { id: "acc_card", name: "Axis Credit Card", type: "card", openingBalancePaise: -350000, color: "#7C3AED", archived: false },
+        ];
+        const categories = [
+          { id: "cat_groceries", name: "Groceries", kind: "expense", color: "#059669" },
+          { id: "cat_food", name: "Dining & Chai", kind: "expense", color: "#EA580C" },
+          { id: "cat_rent", name: "Rent & Housing", kind: "expense", color: "#7C3AED" },
+          { id: "cat_bills", name: "Bills & Recharge", kind: "expense", color: "#0284C7" },
+          { id: "cat_transport", name: "Commute & Fuel", kind: "expense", color: "#D97706" },
+          { id: "cat_shopping", name: "Shopping", kind: "expense", color: "#DB2777" },
+          { id: "cat_health", name: "Health & Meds", kind: "expense", color: "#DC2626" },
+          { id: "cat_entertainment", name: "Entertainment", kind: "expense", color: "#4F46E5" },
+          { id: "cat_other_exp", name: "Other Expense", kind: "expense", color: "#64748B" },
+          { id: "cat_salary", name: "Salary", kind: "income", color: "#16A34A" },
+          { id: "cat_freelance", name: "Freelance", kind: "income", color: "#0D9488" },
+          { id: "cat_investments", name: "Returns & Dividends", kind: "income", color: "#2563EB" },
+        ];
+        const t = (id, type, rs, dateISO, accountId, categoryId, note, toAccountId, goalId) => ({
+          id, type, amountPaise: Math.round(rs * 100), dateISO, accountId, toAccountId, categoryId, note, goalId, createdAt: dateISO + "T09:00:00.000Z"
+        });
+        const transactions = [
+          t("tx1","income",88000,clampDay(1),"acc_hdfc","cat_salary","Monthly Salary Credit"),
+          t("tx2","expense",18500,clampDay(2),"acc_hdfc","cat_rent",curName + " Flat Rent"),
+          t("tx3","expense",3450,clampDay(3),"acc_hdfc","cat_groceries","BigBasket Weekly Groceries"),
+          t("tx4","transfer",3000,clampDay(4),"acc_hdfc",undefined,"ATM Cash Withdrawal","acc_cash"),
+          t("tx5","expense",640,clampDay(5),"acc_upi_lite","cat_food","Filter Coffee & Masala Dosa"),
+          t("tx6","expense",2499,clampDay(6),"acc_card","cat_shopping","Running Shoes Sale"),
+          t("tx7","income",14500,clampDay(7),"acc_sbi","cat_freelance","Weekend UI Consulting"),
+          t("tx8","expense",1890,clampDay(8),"acc_paytm","cat_bills","Electricity + Mobile Recharge"),
+          t("tx9","expense",1280,clampDay(9),"acc_cash","cat_transport","Auto, Metro & Cash Fuel"),
+          t("tx10","expense",4200,clampDay(10),"acc_card","cat_groceries","DMart Monthly Staples"),
+          t("tx11","expense",2850,clampBack(2),"acc_hdfc","cat_food","Dinner with Friends"),
+          t("tx12","expense",950,clampBack(1),"acc_upi_lite","cat_health","Pharmacy & Vitamins"),
+          t("tx13","expense",480,ref,"acc_cash","cat_food","Chai & Snacks (Cash)"),
+          t("tx14","transfer",3500,clampBack(1),"acc_hdfc",undefined,"Credit Card Bill Payment","acc_card"),
+          t("tx15","transfer",1500,clampBack(3),"acc_sbi",undefined,"Wallet Top-up","acc_paytm"),
+          t("tx16","expense",5000,ref,"acc_hdfc","cat_other_exp","Saved toward Emergency Fund",undefined,"goal_emergency"),
+          t("m1_1","income",88000,m1+"-01","acc_hdfc","cat_salary","Monthly Salary"),
+          t("m1_2","income",6000,m1+"-18","acc_hdfc","cat_investments","Mutual Fund Dividend"),
+          t("m1_3","expense",18500,m1+"-02","acc_hdfc","cat_rent","Flat Rent"),
+          t("m1_4","expense",8900,m1+"-11","acc_hdfc","cat_groceries","Groceries & Produce"),
+          t("m1_5","expense",14200,m1+"-20","acc_card","cat_shopping","Festive Shopping"),
+          t("m1_6","expense",6400,m1+"-25","acc_hdfc","cat_food","Dining Out"),
+          t("m2_1","income",85000,m2+"-01","acc_hdfc","cat_salary","Monthly Salary"),
+          t("m2_2","expense",18500,m2+"-02","acc_hdfc","cat_rent","Flat Rent"),
+          t("m2_3","expense",7800,m2+"-10","acc_hdfc","cat_groceries","Groceries"),
+          t("m2_4","expense",5100,m2+"-16","acc_card","cat_entertainment","Concert & Movies"),
+          t("m2_5","expense",4200,m2+"-23","acc_hdfc","cat_transport","Cab & Fuel"),
+          t("m3_1","income",85000,m3+"-01","acc_hdfc","cat_salary","Monthly Salary"),
+          t("m3_2","income",12000,m3+"-14","acc_hdfc","cat_freelance","Freelance Audit"),
+          t("m3_3","expense",18500,m3+"-02","acc_hdfc","cat_rent","Flat Rent"),
+          t("m3_4","expense",8400,m3+"-12","acc_hdfc","cat_groceries","Groceries"),
+          t("m3_5","expense",9300,m3+"-21","acc_card","cat_health","Annual Dental Checkup"),
+          t("m4_1","income",85000,m4+"-01","acc_hdfc","cat_salary","Monthly Salary"),
+          t("m4_2","expense",18500,m4+"-02","acc_hdfc","cat_rent","Flat Rent"),
+          t("m4_3","expense",7500,m4+"-09","acc_hdfc","cat_groceries","Groceries"),
+          t("m4_4","expense",6200,m4+"-19","acc_hdfc","cat_bills","Annual Broadband Plan"),
+          t("m5_1","income",85000,m5+"-01","acc_hdfc","cat_salary","Monthly Salary"),
+          t("m5_2","expense",18500,m5+"-02","acc_hdfc","cat_rent","Flat Rent"),
+          t("m5_3","expense",8100,m5+"-15","acc_hdfc","cat_groceries","Groceries"),
+          t("m5_4","expense",5900,m5+"-24","acc_card","cat_food","Restaurants"),
+        ];
+        const budgets = [
+          { id: "b1", categoryId: OVERALL_BUDGET_CATEGORY_ID, monthKey: curM, limitPaise: 5200000 },
+          { id: "b2", categoryId: "cat_groceries", monthKey: curM, limitPaise: 900000 },
+          { id: "b3", categoryId: "cat_food", monthKey: curM, limitPaise: 350000 },
+          { id: "b4", categoryId: "cat_shopping", monthKey: curM, limitPaise: 500000 },
+        ];
+        const recurringBills = [
+          { id: "bill1", title: "JioFiber Broadband", amountPaise: 117800, cadence: "monthly", nextDueDateISO: addDaysISO(ref, 2), active: true },
+          { id: "bill2", title: "BESCOM Electricity", amountPaise: 165000, cadence: "monthly", nextDueDateISO: addDaysISO(ref, -1), active: true },
+          { id: "bill3", title: "Apartment Rent", amountPaise: 1850000, cadence: "monthly", nextDueDateISO: shiftMonthKey(curM, 1) + "-02", active: true, lastPaidDateISO: clampDay(2) },
+          { id: "bill4", title: "Streaming Bundle", amountPaise: 64900, cadence: "monthly", nextDueDateISO: addDaysISO(ref, 9), active: true },
+        ];
+        const savingsGoals = [
+          { id: "goal_emergency", title: "Emergency Fund (6 Months)", targetPaise: 30000000, savedPaise: 20000000, targetDateISO: shiftMonthKey(curM, 8) + "-01", color: "#0F766E" },
+          { id: "goal_trip", title: "Himachal Bike Trip", targetPaise: 4500000, savedPaise: 3150000, targetDateISO: shiftMonthKey(curM, 4) + "-15", color: "#0284C7" },
+        ];
+        return { accounts, categories, transactions, budgets, recurringBills, savingsGoals };
+      }
+
+      // ---------- DOM Elements ----------
+      const el = (id) => document.getElementById(id);
+      const welcomeSection = el("welcomeSection");
+      const dashboardSection = el("dashboardSection");
+      const dropzone = el("dropzone");
+      const dropError = el("dropError");
+      const fileInput = el("fileInput");
+      const loadBtnTop = el("loadBtnTop");
+      const lockBtn = el("lockBtn");
+      const themeBtn = el("themeBtn");
+
+      // Theme switching
+      function setTheme(theme) {
+        if (theme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+          themeBtn.textContent = "Light Mode";
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          themeBtn.textContent = "Dark Mode";
+        }
+      }
+      if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        setTheme("dark");
+      }
+      themeBtn.addEventListener("click", () => {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        setTheme(isDark ? "light" : "dark");
+      });
+
+      function showError(msg) {
+        dropError.textContent = msg;
+        dropError.style.display = "block";
+      }
+
+      function clearError() {
+        dropError.textContent = "";
+        dropError.style.display = "none";
+      }
+
+      function loadParsedDataset(data, sourceName, sourceKind, exportedAt) {
+        clearError();
+        state.data = data;
+        state.sourceName = sourceName;
+        state.sourceKind = sourceKind;
+        state.exportedAt = exportedAt || null;
+        state.filterAccountId = "all";
+        state.filterCategoryId = "all";
+
+        // Pick current month if it has transactions, else latest transaction's month
+        const nowMonth = getMonthKey(todayISO());
+        const months = Array.from(new Set(data.transactions.map((t) => getMonthKey(t.dateISO)).filter((m) => MONTH_KEY_REGEX.test(m)))).sort();
+        if (months.includes(nowMonth) || months.length === 0) {
+          state.selectedMonthKey = nowMonth;
+        } else {
+          state.selectedMonthKey = months[months.length - 1];
+        }
+
+        el("searchInput").value = "";
+        el("scopeSelect").value = "month";
+        el("typeSelect").value = "all";
+        el("sortSelect").value = "date_desc";
+
+        welcomeSection.classList.add("hidden");
+        dashboardSection.classList.remove("hidden");
+        loadBtnTop.classList.remove("hidden");
+        lockBtn.classList.remove("hidden");
+        renderAll();
+      }
+
+      function lockAndClearView() {
+        state.data = null;
+        state.sourceName = "";
+        fileInput.value = "";
+        el("searchInput").value = "";
+        el("ledgerBody").innerHTML = "";
+        dashboardSection.classList.add("hidden");
+        loadBtnTop.classList.add("hidden");
+        lockBtn.classList.add("hidden");
+        welcomeSection.classList.remove("hidden");
+        clearError();
+      }
+
+      function handleFileObject(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          const text = String(reader.result || "");
+          const isCsv = file.name.toLowerCase().endsWith(".csv") || (!text.trim().startsWith("{") && text.includes("Amount_INR"));
+          if (isCsv) {
+            const res = parseCSVBackup(text);
+            if (!res.ok) { showError(res.error); return; }
+            loadParsedDataset(res.state, file.name, "csv", null);
+          } else {
+            const res = parseBackupJSON(text);
+            if (!res.ok) { showError(res.error); return; }
+            loadParsedDataset(res.state, file.name, "json", res.exportedAt);
+          }
+        };
+        reader.onerror = function () {
+          showError("Could not read the selected file.");
+        };
+        reader.readAsText(file);
+      }
+
+      // ---------- Render Functions ----------
+      function getMonthChoices() {
+        const set = new Set([state.selectedMonthKey, getMonthKey(todayISO())]);
+        for (const t of state.data.transactions) {
+          const mk = getMonthKey(t.dateISO);
+          if (MONTH_KEY_REGEX.test(mk)) set.add(mk);
+        }
+        for (const b of state.data.budgets) {
+          if (MONTH_KEY_REGEX.test(b.monthKey)) set.add(b.monthKey);
+        }
+        return Array.from(set).sort().reverse();
+      }
+
+      function renderAll() {
+        if (!state.data) return;
+        const d = state.data;
+        const isCsv = state.sourceKind === "csv";
+        el("csvWarning").classList.toggle("hidden", !isCsv);
+
+        const expNote = state.exportedAt ? " · Exported " + esc(state.exportedAt.slice(0, 10)) : "";
+        const modeLabel = isCsv ? "CSV Ledger" : state.sourceKind === "sample" ? "Sample Preview" : "Full KFT Backup";
+        el("sourceBanner").innerHTML =
+          "<span><strong>" + esc(state.sourceName) + "</strong> · <span class='badge badge-info'>" + modeLabel + "</span>" + expNote + "</span>" +
+          "<span class='card-sub'>" + d.accounts.length + " accounts · " + d.transactions.length + " transactions · " + d.budgets.length + " budgets</span>";
+
+        // Month selector
+        const monthChoices = getMonthChoices();
+        el("monthSelect").innerHTML = monthChoices
+          .map((m) => "<option value='" + esc(m) + "'" + (m === state.selectedMonthKey ? " selected" : "") + ">" + esc(formatMonthLabel(m)) + "</option>")
+          .join("");
+
+        // Balances & Hero
+        const balances = computeAllAccountBalances(d.accounts, d.transactions);
+        const netWorth = computeNetWorthPaise(d.accounts, balances);
+        const cashflow = computeMonthCashflow(d.transactions, state.selectedMonthKey);
+
+        el("netWorthLabel").textContent = isCsv ? "Net Flow Across CSV Accounts" : "Total Net Worth (Active Accounts)";
+        el("netWorthVal").textContent = formatINR(netWorth);
+        let meta = d.accounts.filter((a) => !a.archived).length + " active accounts · " + cashflow.transactionCount + " entries in " + formatMonthLabel(state.selectedMonthKey, true);
+        if (cashflow.transferPaise > 0) meta += " · " + formatINR(cashflow.transferPaise) + " transferred";
+        if (cashflow.goalSavedPaise > 0) meta += " · " + formatINR(cashflow.goalSavedPaise) + " saved to goals";
+        el("heroSubMeta").textContent = meta;
+
+        el("kpiIncome").textContent = formatINR(cashflow.incomePaise);
+        el("kpiExpense").textContent = formatINR(cashflow.expensePaise);
+        el("kpiNet").textContent = formatINR(cashflow.netPaise, { showSign: true });
+        el("kpiRate").textContent = cashflow.savingsRatePercent + "%";
+
+        renderAccounts(d.accounts, balances);
+        renderSixMonthChart(d.transactions, state.selectedMonthKey);
+        renderCategoryDonut(d.transactions, d.categories, state.selectedMonthKey);
+        renderInsights(d.transactions, d.categories, cashflow);
+        renderBudgets(d.budgets, d.transactions, d.categories, state.selectedMonthKey);
+        renderBillsAndGoals(d.recurringBills, d.savingsGoals);
+        renderAccountDropdown(d.accounts);
+        renderLedger();
+      }
+
+      function renderAccounts(accounts, balances) {
+        const totals = computeAccountTypeTotals(accounts, balances);
+        const typeDefs = [
+          { key: "bank", label: "Banks & UPI" },
+          { key: "wallet", label: "Wallets" },
+          { key: "cash", label: "Cash in Hand" },
+          { key: "card", label: "Credit Cards" },
+        ];
+        el("typeSummaryGrid").innerHTML = typeDefs.map((td) => {
+          const info = totals[td.key];
+          return "<div class='type-box'><div><div class='type-name'>" + td.label + "</div><div class='type-count'>" + info.count + " active</div></div><div class='type-val'>" + esc(formatINR(info.totalPaise)) + "</div></div>";
+        }).join("");
+
+        el("clearAccFilterBtn").classList.toggle("hidden", state.filterAccountId === "all");
+
+        el("accountList").innerHTML = accounts.map((acc) => {
+          const bal = balances[acc.id] ?? acc.openingBalancePaise;
+          const selected = state.filterAccountId === acc.id ? " selected" : "";
+          const archTag = acc.archived ? " (Archived)" : "";
+          return "<div class='acc-chip" + selected + "' data-acc-id='" + esc(acc.id) + "' title='" + esc(acc.name) + "'>" +
+            "<span class='acc-dot' style='background:" + esc(acc.color) + "'></span>" +
+            "<div class='acc-info'><div class='acc-name'>" + esc(acc.name + archTag) + "</div>" +
+            "<div class='acc-bal'>" + esc(formatINR(bal)) + "</div></div></div>";
+        }).join("");
+
+        el("accountList").querySelectorAll(".acc-chip").forEach((node) => {
+          node.addEventListener("click", () => {
+            const id = node.getAttribute("data-acc-id");
+            state.filterAccountId = state.filterAccountId === id ? "all" : id;
+            el("accountSelect").value = state.filterAccountId;
+            renderAccounts(state.data.accounts, balances);
+            renderLedger();
+          });
+        });
+      }
+
+      function renderSixMonthChart(transactions, monthKey) {
+        const series = computeSixMonthSeries(transactions, monthKey, 6);
+        el("sixMonthRangeLabel").textContent = formatMonthLabel(series[0].monthKey, true) + " – " + formatMonthLabel(series[series.length - 1].monthKey, true);
+
+        const maxVal = Math.max(10000, ...series.map((s) => Math.max(s.incomePaise, s.expensePaise)));
+        const W = 620, H = 250, padL = 54, padR = 16, padT = 16, padB = 34;
+        const chartW = W - padL - padR, chartH = H - padT - padB;
+        const groupW = chartW / series.length;
+        const barW = Math.min(24, groupW * 0.28);
+
+        let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block;">';
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (chartH / 4) * i;
+          const val = Math.round(maxVal * (1 - i / 4));
+          svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="var(--border)" stroke-dasharray="3,3" stroke-width="1"/>';
+          svg += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end" fill="var(--text-muted)" font-size="11" font-weight="600">' + esc(formatCompactINR(val)) + '</text>';
+        }
+
+        series.forEach((pt, idx) => {
+          const cx = padL + groupW * idx + groupW / 2;
+          const incH = Math.max(pt.incomePaise > 0 ? 4 : 0, (pt.incomePaise / maxVal) * chartH);
+          const expH = Math.max(pt.expensePaise > 0 ? 4 : 0, (pt.expensePaise / maxVal) * chartH);
+          const isSel = pt.monthKey === monthKey;
+          svg += '<g class="bar-group" data-idx="' + idx + '" style="cursor:pointer;">';
+          if (isSel) {
+            svg += '<rect x="' + (cx - groupW * 0.42) + '" y="' + padT + '" width="' + (groupW * 0.84) + '" height="' + (chartH + 22) + '" rx="8" fill="var(--surface-alt)" opacity="0.65"/>';
+          }
+          svg += '<rect x="' + (cx - barW - 2) + '" y="' + (padT + chartH - incH) + '" width="' + barW + '" height="' + incH + '" rx="5" fill="var(--income)"/>';
+          svg += '<rect x="' + (cx + 2) + '" y="' + (padT + chartH - expH) + '" width="' + barW + '" height="' + expH + '" rx="5" fill="var(--expense)"/>';
+          svg += '<text x="' + cx + '" y="' + (H - 12) + '" text-anchor="middle" fill="' + (isSel ? "var(--primary-text)" : "var(--text-muted)") + '" font-size="11" font-weight="' + (isSel ? "800" : "600") + '">' + esc(pt.label) + '</text>';
+          svg += '</g>';
+        });
+        svg += "</svg>";
+
+        const container = el("barChartContainer");
+        const tooltip = el("barTooltip");
+        container.innerHTML = svg;
+        container.appendChild(tooltip);
+
+        container.querySelectorAll(".bar-group").forEach((grp) => {
+          const pt = series[Number(grp.getAttribute("data-idx"))];
+          grp.addEventListener("mouseenter", (e) => {
+            const net = pt.incomePaise - pt.expensePaise;
+            tooltip.innerHTML = "<div><strong>" + esc(formatMonthLabel(pt.monthKey)) + "</strong></div>" +
+              "<div>Income: " + esc(formatINR(pt.incomePaise)) + "</div>" +
+              "<div>Expense: " + esc(formatINR(pt.expensePaise)) + "</div>" +
+              "<div>Net: " + esc(formatINR(net, { showSign: true })) + "</div>";
+            tooltip.style.opacity = "1";
+          });
+          grp.addEventListener("mousemove", (e) => {
+            const rect = container.getBoundingClientRect();
+            const left = Math.min(rect.width - 150, Math.max(8, e.clientX - rect.left + 12));
+            const top = Math.max(8, e.clientY - rect.top - 54);
+            tooltip.style.left = left + "px";
+            tooltip.style.top = top + "px";
+          });
+          grp.addEventListener("mouseleave", () => { tooltip.style.opacity = "0"; });
+          grp.addEventListener("click", () => {
+            state.selectedMonthKey = pt.monthKey;
+            state.filterCategoryId = "all";
+            renderAll();
+          });
+        });
+      }
+
+      function renderCategoryDonut(transactions, categories, monthKey) {
+        const expTab = el("catExpTab"), incTab = el("catIncTab");
+        expTab.className = "seg-tab" + (state.breakdownKind === "expense" ? " active-expense" : "");
+        incTab.className = "seg-tab" + (state.breakdownKind === "income" ? " active-income" : "");
+
+        const slices = computeCategoryBreakdown(transactions, categories, monthKey, state.breakdownKind);
+        const total = slices.reduce((s, x) => s + x.totalPaise, 0);
+        const box = el("donutSection");
+
+        if (slices.length === 0) {
+          box.innerHTML = "<div class='empty-msg'>No " + state.breakdownKind + " entries recorded in " + esc(formatMonthLabel(monthKey)) + ".</div>";
+          return;
+        }
+
+        const size = 180, cx = 90, cy = 90, r = 64, stroke = 26, circ = 2 * Math.PI * r;
+        let offset = 0;
+        let rings = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="var(--surface-alt)" stroke-width="' + stroke + '"/>';
+        slices.forEach((s) => {
+          const frac = total > 0 ? s.totalPaise / total : 0;
+          const len = frac * circ;
+          rings += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + esc(s.category.color) + '" stroke-width="' + stroke + '" stroke-dasharray="' + len + ' ' + circ + '" stroke-dashoffset="' + (-offset) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')" style="cursor:pointer;" data-cat-id="' + esc(s.category.id) + '"/>';
+          offset += len;
+        });
+
+        const svg = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' + rings +
+          '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="700">' + (state.breakdownKind === "expense" ? "Spent" : "Earned") + '</text>' +
+          '<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" fill="var(--text-primary)" font-size="15" font-weight="900">' + esc(formatCompactINR(total)) + '</text></svg>';
+
+        const listHtml = slices.map((s) => {
+          const active = state.filterCategoryId === s.category.id ? " style='background:var(--primary-soft);'" : "";
+          return "<div class='slice-row' data-cat-id='" + esc(s.category.id) + "'" + active + ">" +
+            "<div class='slice-top'>" +
+            "<span class='slice-name'><span class='acc-dot' style='background:" + esc(s.category.color) + "'></span>" + esc(s.category.name) + " <span class='card-sub'>(" + s.count + ")</span></span>" +
+            "<span><strong>" + esc(formatINR(s.totalPaise)) + "</strong> <span class='card-sub'>" + s.percentage.toFixed(0) + "%</span></span>" +
+            "</div>" +
+            "<div class='progress-track'><div class='progress-fill' style='width:" + Math.min(100, Math.max(2, s.percentage)) + "%;background:" + esc(s.category.color) + ";'></div></div>" +
+            "</div>";
+        }).join("");
+
+        box.innerHTML = "<div class='donut-layout'><div>" + svg + "</div><div class='slice-list'>" + listHtml + "</div></div>";
+
+        box.querySelectorAll("[data-cat-id]").forEach((node) => {
+          node.addEventListener("click", () => {
+            const cid = node.getAttribute("data-cat-id");
+            state.filterCategoryId = state.filterCategoryId === cid ? "all" : cid;
+            renderCategoryDonut(state.data.transactions, state.data.categories, state.selectedMonthKey);
+            renderLedger();
+          });
+        });
+      }
+
+      function renderInsights(transactions, categories, cashflow) {
+        el("insightsMonthLabel").textContent = formatMonthLabel(state.selectedMonthKey, true);
+        const prevMonth = shiftMonthKey(state.selectedMonthKey, -1);
+        const ins = computeTopInsights(transactions, categories, state.selectedMonthKey, prevMonth);
+
+        const cards = [];
+        if (ins.topCategory) {
+          cards.push("<div class='insight-box'><div class='insight-label'>Top Expense Category</div><div class='insight-main'>" + esc(ins.topCategory.category.name) + " · " + esc(formatINR(ins.topCategory.totalPaise)) + "</div><div class='insight-sub'>" + ins.topCategory.percentage.toFixed(1) + "% of monthly spending across " + ins.topCategory.count + " entries</div></div>");
+        }
+        if (ins.largestExpense) {
+          cards.push("<div class='insight-box'><div class='insight-label'>Largest Single Expense</div><div class='insight-main'>" + esc(ins.largestExpense.note || "Expense") + " · " + esc(formatINR(ins.largestExpense.amountPaise)) + "</div><div class='insight-sub'>Logged on " + esc(formatShortDate(ins.largestExpense.dateISO)) + "</div></div>");
+        }
+        if (ins.expenseChangePercent !== null) {
+          const sign = ins.expenseChangePercent > 0 ? "+" : "";
+          const direction = ins.expenseChangePercent > 0 ? "higher" : "lower";
+          cards.push("<div class='insight-box'><div class='insight-label'>vs " + esc(formatMonthLabel(prevMonth, true)) + "</div><div class='insight-main'>" + sign + ins.expenseChangePercent + "% " + direction + " spend</div><div class='insight-sub'>Previous month expense: " + esc(formatINR(ins.previousMonthExpensePaise)) + "</div></div>");
+        }
+        if (cashflow.goalSavedPaise > 0) {
+          cards.push("<div class='insight-box'><div class='insight-label'>Goal Contributions</div><div class='insight-main'>" + esc(formatINR(cashflow.goalSavedPaise)) + " moved to goals</div><div class='insight-sub'>Excluded from expense totals &amp; budgets</div></div>");
+        }
+
+        el("insightsList").innerHTML = cards.length ? cards.join("") : "<div class='empty-msg'>Add expenses in this month to see insights.</div>";
+      }
+
+      function renderBudgets(budgets, transactions, categories, monthKey) {
+        const statuses = computeBudgetStatuses(budgets, transactions, categories, monthKey);
+        el("budgetsCountLabel").textContent = statuses.length + " configured";
+        if (statuses.length === 0) {
+          el("budgetsList").innerHTML = "<div class='empty-msg'>No budgets configured for " + esc(formatMonthLabel(monthKey)) + ".</div>";
+          return;
+        }
+        el("budgetsList").innerHTML = statuses.map((s) => {
+          const pct = Math.round(s.ratio * 100);
+          const badgeCls = s.level === "exceeded" ? "badge-danger" : s.level === "warning" ? "badge-warn" : "badge-safe";
+          const fillCol = s.level === "exceeded" ? "var(--danger)" : s.level === "warning" ? "var(--warning)" : s.color;
+          const remText = s.remainingPaise >= 0 ? formatINR(s.remainingPaise) + " left" : formatINR(Math.abs(s.remainingPaise)) + " over";
+          return "<div class='plan-item'>" +
+            "<div class='plan-top'><span class='plan-title'>" + esc(s.title) + "</span><span class='badge " + badgeCls + "'>" + pct + "%</span></div>" +
+            "<div class='progress-track'><div class='progress-fill' style='width:" + Math.min(100, pct) + "%;background:" + esc(fillCol) + ";'></div></div>" +
+            "<div class='plan-sub'>" + esc(formatINR(s.spentPaise)) + " of " + esc(formatINR(s.limitPaise)) + " · " + esc(remText) + "</div>" +
+            "</div>";
+        }).join("");
+      }
+
+      function renderBillsAndGoals(bills, goals) {
+        const bTab = el("billsTab"), gTab = el("goalsTab");
+        bTab.style.background = state.planningTab === "bills" ? "var(--primary)" : "transparent";
+        bTab.style.color = state.planningTab === "bills" ? "var(--on-primary)" : "var(--text-secondary)";
+        gTab.style.background = state.planningTab === "goals" ? "var(--primary)" : "transparent";
+        gTab.style.color = state.planningTab === "goals" ? "var(--on-primary)" : "var(--text-secondary)";
+
+        const box = el("billsGoalsList");
+        const today = todayISO();
+
+        if (state.planningTab === "bills") {
+          if (!bills.length) { box.innerHTML = "<div class='empty-msg'>No recurring bills saved.</div>"; return; }
+          const sorted = [...bills].sort((a, b) => a.nextDueDateISO.localeCompare(b.nextDueDateISO));
+          box.innerHTML = sorted.map((rb) => {
+            const delta = diffDaysISO(today, rb.nextDueDateISO);
+            const dueCls = !rb.active ? "badge-muted" : delta < 0 ? "badge-danger" : delta <= 3 ? "badge-warn" : "badge-safe";
+            const dueTxt = !rb.active ? "Paused" : delta < 0 ? "Overdue " + Math.abs(delta) + "d" : delta === 0 ? "Due Today" : "Due in " + delta + "d";
+            return "<div class='plan-item'><div class='plan-top'><span class='plan-title'>" + esc(rb.title) + "</span><span class='badge " + dueCls + "'>" + dueTxt + "</span></div>" +
+              "<div class='plan-sub'><strong>" + esc(formatINR(rb.amountPaise)) + "</strong> · " + esc(rb.cadence) + " · Next: " + esc(formatShortDate(rb.nextDueDateISO)) + "</div></div>";
+          }).join("");
+        } else {
+          if (!goals.length) { box.innerHTML = "<div class='empty-msg'>No savings goals saved.</div>"; return; }
+          box.innerHTML = goals.map((g) => {
+            const pct = g.targetPaise > 0 ? Math.min(100, Math.round((g.savedPaise / g.targetPaise) * 100)) : 0;
+            const targetTxt = g.targetDateISO ? " · Target " + esc(formatShortDate(g.targetDateISO)) : "";
+            return "<div class='plan-item'><div class='plan-top'><span class='plan-title'>" + esc(g.title) + "</span><span class='badge badge-info'>" + pct + "%</span></div>" +
+              "<div class='progress-track'><div class='progress-fill' style='width:" + pct + "%;background:" + esc(g.color) + ";'></div></div>" +
+              "<div class='plan-sub'>" + esc(formatINR(g.savedPaise)) + " / " + esc(formatINR(g.targetPaise)) + targetTxt + "</div></div>";
+          }).join("");
+        }
+      }
+
+      function renderAccountDropdown(accounts) {
+        const opts = ["<option value='all'>All Accounts</option>"];
+        for (const acc of accounts) {
+          opts.push("<option value='" + esc(acc.id) + "'" + (state.filterAccountId === acc.id ? " selected" : "") + ">" + esc(acc.name) + "</option>");
+        }
+        el("accountSelect").innerHTML = opts.join("");
+      }
+
+      function getFilteredTransactions() {
+        const d = state.data;
+        const accMap = new Map(d.accounts.map((a) => [a.id, a]));
+        const catMap = new Map(d.categories.map((c) => [c.id, c]));
+        const q = el("searchInput").value.trim().toLowerCase();
+        const scope = el("scopeSelect").value;
+        const type = el("typeSelect").value;
+        const accFilter = el("accountSelect").value;
+        const sort = el("sortSelect").value;
+
+        state.filterAccountId = accFilter;
+
+        let rows = d.transactions.filter((tx) => {
+          if (scope === "month" && getMonthKey(tx.dateISO) !== state.selectedMonthKey) return false;
+          if (type !== "all" && tx.type !== type) return false;
+          if (accFilter !== "all" && tx.accountId !== accFilter && tx.toAccountId !== accFilter) return false;
+          if (state.filterCategoryId !== "all" && tx.categoryId !== state.filterCategoryId) return false;
+          if (q) {
+            const cat = tx.categoryId ? (catMap.get(tx.categoryId)?.name || "") : "Transfer";
+            const acc = accMap.get(tx.accountId)?.name || "";
+            const toAcc = tx.toAccountId ? (accMap.get(tx.toAccountId)?.name || "") : "";
+            const hay = (tx.note + " " + cat + " " + acc + " " + toAcc + " " + tx.dateISO).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        rows.sort((a, b) => {
+          if (sort === "date_asc") return a.dateISO.localeCompare(b.dateISO) || a.createdAt.localeCompare(b.createdAt);
+          if (sort === "amt_desc") return b.amountPaise - a.amountPaise || b.dateISO.localeCompare(a.dateISO);
+          if (sort === "amt_asc") return a.amountPaise - b.amountPaise || b.dateISO.localeCompare(a.dateISO);
+          return b.dateISO.localeCompare(a.dateISO) || b.createdAt.localeCompare(a.createdAt);
+        });
+        return { rows, accMap, catMap };
+      }
+
+      function renderLedger() {
+        if (!state.data) return;
+        const { rows, accMap, catMap } = getFilteredTransactions();
+
+        let inc = 0, exp = 0;
+        for (const tx of rows) {
+          if (tx.type === "income") inc += tx.amountPaise;
+          else if (tx.type === "expense" && !isGoalContribution(tx)) exp += tx.amountPaise;
+        }
+
+        const catBadge = state.filterCategoryId !== "all"
+          ? " · Category: <strong>" + esc(catMap.get(state.filterCategoryId)?.name || "Filter") + "</strong> <button id='resetCatBtn' class='btn btn-sm' type='button'>Clear</button>"
+          : "";
+
+        el("ledgerSummary").innerHTML =
+          "<span>Showing <strong>" + rows.length + "</strong> entries" + catBadge + "</span>" +
+          "<span>Income: <span class='amt-income'>" + esc(formatINR(inc)) + "</span> · Expense: <span class='amt-expense'>" + esc(formatINR(exp)) + "</span> · Net: <strong>" + esc(formatINR(inc - exp, { showSign: true })) + "</strong></span>";
+
+        const resetCatBtn = el("resetCatBtn");
+        if (resetCatBtn) {
+          resetCatBtn.addEventListener("click", () => {
+            state.filterCategoryId = "all";
+            renderCategoryDonut(state.data.transactions, state.data.categories, state.selectedMonthKey);
+            renderLedger();
+          });
+        }
+
+        const tbody = el("ledgerBody");
+        if (rows.length === 0) {
+          tbody.innerHTML = "<tr><td colspan='6' class='empty-msg'>No matching transactions for the active filters.</td></tr>";
+          return;
+        }
+
+        tbody.innerHTML = rows.map((tx) => {
+          const catName = tx.type === "transfer" ? "Transfer" : (catMap.get(tx.categoryId)?.name || "Uncategorized");
+          const accName = accMap.get(tx.accountId)?.name || tx.accountId;
+          const toName = tx.toAccountId ? (accMap.get(tx.toAccountId)?.name || tx.toAccountId) : "";
+          const flow = tx.type === "transfer" && toName ? esc(accName) + " → " + esc(toName) : esc(accName);
+          const typeBadge = tx.type === "income"
+            ? "<span class='badge badge-safe'>Income</span>"
+            : tx.type === "transfer"
+              ? "<span class='badge badge-info'>Transfer</span>"
+              : "<span class='badge badge-danger'>Expense</span>";
+          const goalTag = isGoalContribution(tx) ? " <span class='badge badge-muted'>Goal Savings</span>" : "";
+          const amtClass = tx.type === "income" ? "amt-income" : tx.type === "transfer" ? "amt-transfer" : "amt-expense";
+          const signOpt = tx.type === "income" ? "+ " : tx.type === "expense" ? "- " : "";
+          return "<tr>" +
+            "<td>" + esc(tx.dateISO) + "</td>" +
+            "<td>" + typeBadge + "</td>" +
+            "<td>" + esc(tx.note || "—") + goalTag + "</td>" +
+            "<td>" + esc(catName) + "</td>" +
+            "<td>" + flow + "</td>" +
+            "<td class='text-right " + amtClass + "'>" + signOpt + esc(formatINR(tx.amountPaise)) + "</td>" +
+            "</tr>";
+        }).join("");
+      }
+
+      function downloadFilteredCSV() {
+        if (!state.data) return;
+        const { rows, accMap, catMap } = getFilteredTransactions();
+        const escapeCell = (v) => (/[",\n\r]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v));
+        const lines = ["ID,Date,Type,Amount_INR,Category,Account,To_Account,Note"];
+        for (const tx of rows) {
+          const catName = tx.type === "transfer" ? "Transfer" : (catMap.get(tx.categoryId)?.name || "Uncategorized");
+          const accName = accMap.get(tx.accountId)?.name || tx.accountId;
+          const toName = tx.toAccountId ? (accMap.get(tx.toAccountId)?.name || tx.toAccountId) : "";
+          lines.push([tx.id, tx.dateISO, tx.type, (tx.amountPaise / 100).toFixed(2), catName, accName, toName, tx.note || ""].map(escapeCell).join(","));
+        }
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "kft-filtered-" + todayISO() + ".csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      // ---------- Event Listeners ----------
+      el("chooseFileBtn").addEventListener("click", () => fileInput.click());
+      loadBtnTop.addEventListener("click", () => fileInput.click());
+      lockBtn.addEventListener("click", lockAndClearView);
+      el("sampleBtn").addEventListener("click", () => loadParsedDataset(buildSampleState(), "Sample Preview Data", "sample", null));
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) handleFileObject(e.target.files[0]);
+      });
+
+      ["dragenter", "dragover"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); dropzone.classList.add("dragover"); });
+      });
+      ["dragleave", "drop"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); dropzone.classList.remove("dragover"); });
+      });
+      dropzone.addEventListener("drop", (e) => {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFileObject(e.dataTransfer.files[0]);
+        }
+      });
+
+      el("prevMonthBtn").addEventListener("click", () => {
+        if (!state.data) return;
+        state.selectedMonthKey = shiftMonthKey(state.selectedMonthKey, -1);
+        state.filterCategoryId = "all";
+        renderAll();
+      });
+      el("nextMonthBtn").addEventListener("click", () => {
+        if (!state.data) return;
+        state.selectedMonthKey = shiftMonthKey(state.selectedMonthKey, 1);
+        state.filterCategoryId = "all";
+        renderAll();
+      });
+      el("monthSelect").addEventListener("change", (e) => {
+        state.selectedMonthKey = e.target.value;
+        state.filterCategoryId = "all";
+        renderAll();
+      });
+
+      el("clearAccFilterBtn").addEventListener("click", () => {
+        state.filterAccountId = "all";
+        el("accountSelect").value = "all";
+        renderAll();
+      });
+
+      el("catExpTab").addEventListener("click", () => {
+        state.breakdownKind = "expense";
+        state.filterCategoryId = "all";
+        renderCategoryDonut(state.data.transactions, state.data.categories, state.selectedMonthKey);
+        renderLedger();
+      });
+      el("catIncTab").addEventListener("click", () => {
+        state.breakdownKind = "income";
+        state.filterCategoryId = "all";
+        renderCategoryDonut(state.data.transactions, state.data.categories, state.selectedMonthKey);
+        renderLedger();
+      });
+
+      el("billsTab").addEventListener("click", () => {
+        state.planningTab = "bills";
+        renderBillsAndGoals(state.data.recurringBills, state.data.savingsGoals);
+      });
+      el("goalsTab").addEventListener("click", () => {
+        state.planningTab = "goals";
+        renderBillsAndGoals(state.data.recurringBills, state.data.savingsGoals);
+      });
+
+      ["searchInput", "scopeSelect", "typeSelect", "sortSelect"].forEach((id) => {
+        el(id).addEventListener("input", renderLedger);
+        el(id).addEventListener("change", renderLedger);
+      });
+      el("accountSelect").addEventListener("change", () => {
+        if (!state.data) return;
+        state.filterAccountId = el("accountSelect").value;
+        const balances = computeAllAccountBalances(state.data.accounts, state.data.transactions);
+        renderAccounts(state.data.accounts, balances);
+        renderLedger();
+      });
+      el("exportCsvBtn").addEventListener("click", downloadFilteredCSV);
+    })();
+  </script>
+</body>
+</html>

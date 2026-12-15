@@ -44,6 +44,7 @@ export function LockScreen({
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [isCheckingLockout, setIsCheckingLockout] = useState(!privacyCurtainOnly);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lastFailedAtMs, setLastFailedAtMs] = useState<number | null>(null);
   const [cooldownSec, setCooldownSec] = useState(0);
@@ -52,24 +53,37 @@ export function LockScreen({
   const canUseBiometric = biometricEnabled && biometricAvailable;
 
   useEffect(() => {
-    if (privacyCurtainOnly) return;
+    if (privacyCurtainOnly) {
+      setIsCheckingLockout(false);
+      return;
+    }
     let active = true;
-    loadPinLockoutState().then((persisted) => {
-      if (!active) return;
-      const rem = getCooldownRemainingMs(
-        persisted.failedAttempts,
-        persisted.lastFailedAtMs,
-        Date.now()
-      );
-      if (persisted.failedAttempts >= MAX_FAILED_ATTEMPTS && rem <= 0) {
-        setFailedAttempts(0);
-        setLastFailedAtMs(null);
-        resetPinLockoutState().catch(() => {});
-      } else {
-        setFailedAttempts(persisted.failedAttempts);
-        setLastFailedAtMs(persisted.lastFailedAtMs);
-      }
-    });
+    setIsCheckingLockout(true);
+    loadPinLockoutState()
+      .then((persisted) => {
+        if (!active) return;
+        const rem = getCooldownRemainingMs(
+          persisted.failedAttempts,
+          persisted.lastFailedAtMs,
+          Date.now()
+        );
+        if (persisted.failedAttempts >= MAX_FAILED_ATTEMPTS && rem <= 0) {
+          setCooldownSec(0);
+          setFailedAttempts(0);
+          setLastFailedAtMs(null);
+          resetPinLockoutState().catch(() => {});
+        } else {
+          setCooldownSec(rem > 0 ? Math.ceil(rem / 1000) : 0);
+          setFailedAttempts(persisted.failedAttempts);
+          setLastFailedAtMs(persisted.lastFailedAtMs);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) {
+          setIsCheckingLockout(false);
+        }
+      });
     return () => {
       active = false;
     };
@@ -125,7 +139,7 @@ export function LockScreen({
   }, [failedAttempts, lastFailedAtMs]);
 
   const submitPin = async (candidate: string) => {
-    if (verifying || cooldownSec > 0) return;
+    if (isCheckingLockout || verifying || cooldownSec > 0) return;
     setVerifying(true);
     try {
       const ok = await verifyAppPin(candidate);
@@ -155,7 +169,7 @@ export function LockScreen({
   };
 
   const handleKeyPress = (key: string) => {
-    if (verifying || cooldownSec > 0) return;
+    if (isCheckingLockout || verifying || cooldownSec > 0) return;
     if (key === 'bio') {
       tryBiometric();
       return;
@@ -265,7 +279,7 @@ export function LockScreen({
               return (
                 <Pressable
                   key={key}
-                  disabled={cooldownSec > 0 || verifying}
+                  disabled={isCheckingLockout || cooldownSec > 0 || verifying}
                   onPress={() => handleKeyPress(key)}
                   style={({ pressed }) => [
                     styles.keyBtn,
@@ -274,7 +288,7 @@ export function LockScreen({
                         ? palette.primarySoft
                         : palette.surface,
                       borderColor: palette.border,
-                      opacity: cooldownSec > 0 ? 0.45 : 1,
+                      opacity: isCheckingLockout || cooldownSec > 0 ? 0.45 : 1,
                     },
                   ]}
                 >

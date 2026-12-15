@@ -1,5 +1,5 @@
 import type { Account, Category, Transaction, TransactionType } from '../types/finance';
-import { computeAccountTypeTotals, computeMonthCashflow } from './analytics';
+import { computeAccountTypeTotals, computeMonthCashflow, isGoalContribution } from './analytics';
 import { formatINR } from './currency';
 import { addDaysISO, formatMonthShortYear, getMonthKey, isValidISODate, todayISO } from './date';
 
@@ -98,7 +98,7 @@ const EXPENSE_KEYWORD_MAP: { categoryId: string; keywords: string[] }[] = [
       'shopping', 'amazon', 'flipkart', 'myntra', 'meesho', 'ajio', 'clothes',
       'shirt', 'tshirt', 'jeans', 'shoes', 'slippers', 'sandals', 'watch',
       'bag', 'earphones', 'charger', 'cable', 'cover', 'glass', 'gift',
-      'stationary', 'gadget',
+      'gadget',
     ],
   },
   {
@@ -113,7 +113,8 @@ const EXPENSE_KEYWORD_MAP: { categoryId: string; keywords: string[] }[] = [
     categoryId: 'cat_education',
     keywords: [
       'book', 'books', 'course', 'udemy', 'coursera', 'tuition', 'class',
-      'classes', 'fees', 'exam', 'notebook', 'pen', 'stationery', 'study',
+      'classes', 'fees', 'exam', 'notebook', 'pen', 'stationery', 'stationary',
+      'study',
     ],
   },
 ];
@@ -159,6 +160,7 @@ interface AccountMatch {
   matchedSpan: string;
   start: number;
   end: number;
+  isSpecific: boolean;
 }
 
 function escapeRegExp(str: string): string {
@@ -227,8 +229,12 @@ function extractDate(
     const day = Number(dmyMatch[1]);
     const month = MONTH_MAP[dmyMatch[2]];
     const refYear = Number(referenceISO.slice(0, 4));
-    const year = dmyMatch[3] ? Number(dmyMatch[3]) : refYear;
-    const candidate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    let year = dmyMatch[3] ? Number(dmyMatch[3]) : refYear;
+    let candidate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    if (!dmyMatch[3] && candidate > addDaysISO(referenceISO, 7)) {
+      year = refYear - 1;
+      candidate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
     if (isValidISODate(candidate)) {
       dateISO = candidate;
       working = replaceSpanAt(working, dmyMatch.index, dmyMatch.index + dmyMatch[0].length);
@@ -309,6 +315,7 @@ function findAccountMention(
         matchedSpan,
         start,
         end: start + matchedSpan.length,
+        isSpecific: true,
       };
     }
   }
@@ -326,6 +333,7 @@ function findAccountMention(
         matchedSpan: cashMatch[1],
         start: cashMatch.index,
         end: cashMatch.index + cashMatch[1].length,
+        isSpecific: false,
       };
     }
   }
@@ -340,6 +348,7 @@ function findAccountMention(
         matchedSpan: explicitCardMatch[1],
         start: explicitCardMatch.index,
         end: explicitCardMatch.index + explicitCardMatch[1].length,
+        isSpecific: false,
       };
     }
   }
@@ -353,6 +362,7 @@ function findAccountMention(
         matchedSpan: prepCardMatch[1],
         start: prepCardMatch.index,
         end: prepCardMatch.index + prepCardMatch[1].length,
+        isSpecific: false,
       };
     }
   }
@@ -373,6 +383,7 @@ function findAccountMention(
           matchedSpan: m[1],
           start: m.index,
           end: m.index + m[1].length,
+          isSpecific: false,
         };
       }
     }
@@ -429,16 +440,19 @@ function detectQueryCommand(
   if (hasBalanceCue && !hasTransactionVerb) {
     const mentionedAcc = findAccountMention(lower, aliases, accounts);
     if (mentionedAcc) {
+      const accountId = mentionedAcc.isSpecific
+        ? mentionedAcc.account.id
+        : undefined;
       if (mentionedAcc.account.type === 'cash') {
-        return { kind: 'query', queryType: 'cash_balance', accountId: mentionedAcc.account.id };
+        return { kind: 'query', queryType: 'cash_balance', accountId };
       }
       if (mentionedAcc.account.type === 'bank') {
-        return { kind: 'query', queryType: 'bank_balance', accountId: mentionedAcc.account.id };
+        return { kind: 'query', queryType: 'bank_balance', accountId };
       }
       if (mentionedAcc.account.type === 'wallet') {
-        return { kind: 'query', queryType: 'wallet_balance', accountId: mentionedAcc.account.id };
+        return { kind: 'query', queryType: 'wallet_balance', accountId };
       }
-      return { kind: 'query', queryType: 'balances', accountId: mentionedAcc.account.id };
+      return { kind: 'query', queryType: 'balances', accountId };
     }
     if (/\bcash\b(?!\s*back\b)/.test(lower)) {
       return { kind: 'query', queryType: 'cash_balance' };
@@ -749,6 +763,9 @@ export function parseFinanceMessage(
       } else if (isAtm) {
         accountId = accountPool.find((a) => a.type === 'bank')?.id ?? accountId;
         toAccountId = accountPool.find((a) => a.type === 'cash')?.id;
+      } else if (isDeposit) {
+        accountId = accountPool.find((a) => a.type === 'cash')?.id ?? accountId;
+        toAccountId = accountPool.find((a) => a.type === 'bank')?.id;
       }
     }
 
@@ -769,6 +786,8 @@ export function parseFinanceMessage(
     }
   }
 
+  const textWithoutDateAndAccount = workingText;
+
   // 3. Extract amount from remaining text (free of dates & account numbers like "Wallet 2")
   const amt = extractAmountPaise(workingText);
   if (!amt || amt.amountPaise <= 0) {
@@ -784,7 +803,7 @@ export function parseFinanceMessage(
   let categoryId: string | undefined;
   let fallbackNote = 'Transfer';
   if (txType !== 'transfer') {
-    categoryId = matchCategory(textWithoutDate, txType, categories);
+    categoryId = matchCategory(textWithoutDateAndAccount, txType, categories);
     const catName =
       categories.find((c) => c.id === categoryId)?.name ??
       (txType === 'income' ? 'Income' : 'Expense');
@@ -811,8 +830,17 @@ export function buildQueryReply(
   accounts: Account[],
   balances: Record<string, number>,
   transactions: Transaction[],
-  referenceISO = todayISO()
+  accountId?: string,
+  referenceISO?: string
 ): string {
+  const resolvedRefISO =
+    referenceISO ??
+    (accountId && isValidISODate(accountId) && !accounts.some((a) => a.id === accountId)
+      ? accountId
+      : todayISO());
+  const resolvedAccountId =
+    accountId && resolvedRefISO !== accountId ? accountId : undefined;
+
   const active = accounts.filter((a) => !a.archived);
   const totals = computeAccountTypeTotals(accounts, balances);
 
@@ -826,6 +854,20 @@ export function buildQueryReply(
       '• "transferred 2000 from primary bank to cash"',
       '• "cash balance" or "spent today"',
     ].join('\n');
+  }
+
+  if (
+    resolvedAccountId &&
+    (queryType === 'balances' ||
+      queryType === 'cash_balance' ||
+      queryType === 'bank_balance' ||
+      queryType === 'wallet_balance')
+  ) {
+    const matched = accounts.find((a) => a.id === resolvedAccountId);
+    if (matched) {
+      const bal = balances[matched.id] ?? matched.openingBalancePaise;
+      return `${matched.name}: ${formatINR(bal)}`;
+    }
   }
 
   const listBucket = (type: Account['type'], label: string) => {
@@ -858,17 +900,26 @@ export function buildQueryReply(
   if (queryType === 'summary_today') {
     let inc = 0;
     let exp = 0;
+    let goalSaved = 0;
     let count = 0;
     for (const tx of transactions) {
-      if (tx.dateISO !== referenceISO) continue;
+      if (tx.dateISO !== resolvedRefISO) continue;
       count += 1;
       if (tx.type === 'income') inc += tx.amountPaise;
-      if (tx.type === 'expense') exp += tx.amountPaise;
+      if (tx.type === 'expense') {
+        if (isGoalContribution(tx)) {
+          goalSaved += tx.amountPaise;
+        } else {
+          exp += tx.amountPaise;
+        }
+      }
     }
-    return `Today (${count} ${count === 1 ? 'entry' : 'entries'}): Spent ${formatINR(exp)} · Received ${formatINR(inc)}`;
+    const goalNote =
+      goalSaved > 0 ? ` · Saved ${formatINR(goalSaved)} to goals` : '';
+    return `Today (${count} ${count === 1 ? 'entry' : 'entries'}): Spent ${formatINR(exp)} · Received ${formatINR(inc)}${goalNote}`;
   }
 
-  const mk = getMonthKey(referenceISO);
+  const mk = getMonthKey(resolvedRefISO);
   const cf = computeMonthCashflow(transactions, mk);
   return `${formatMonthShortYear(mk)}: Income ${formatINR(cf.incomePaise)} · Expense ${formatINR(cf.expensePaise)} · Net ${formatINR(cf.netPaise, { showSign: true })}`;
 }

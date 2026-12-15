@@ -16,6 +16,7 @@ import { radii, spacing } from '../constants/theme';
 import { useFinance } from '../context/FinanceContext';
 import type { AccountType, Transaction, TransactionType } from '../types/finance';
 import { formatINR } from '../utils/currency';
+import { isGoalContribution } from '../utils/analytics';
 import { formatDateHeader, getMonthKey } from '../utils/date';
 
 interface TransactionsScreenProps {
@@ -114,7 +115,9 @@ export function TransactionsScreen({ onEditTransaction }: TransactionsScreenProp
     let outflow = 0;
     for (const tx of filtered) {
       if (tx.type === 'income') inflow += tx.amountPaise;
-      if (tx.type === 'expense') outflow += tx.amountPaise;
+      if (tx.type === 'expense' && !isGoalContribution(tx)) {
+        outflow += tx.amountPaise;
+      }
     }
     return { count: filtered.length, inflow, outflow };
   }, [filtered]);
@@ -129,7 +132,9 @@ export function TransactionsScreen({ onEditTransaction }: TransactionsScreenProp
       }
       group.items.push(tx);
       if (tx.type === 'income') group.netPaise += tx.amountPaise;
-      if (tx.type === 'expense') group.netPaise -= tx.amountPaise;
+      if (tx.type === 'expense' && !isGoalContribution(tx)) {
+        group.netPaise -= tx.amountPaise;
+      }
     }
     return Array.from(map.values());
   }, [filtered]);
@@ -366,48 +371,66 @@ export function TransactionsScreen({ onEditTransaction }: TransactionsScreenProp
             </Text>
           </View>
         }
-        renderItem={({ item }) => (
-          <View style={styles.dayGroup}>
-            <View style={styles.dayHeader}>
-              <Text style={[styles.dayLabel, { color: palette.textSecondary }]}>
-                {formatDateHeader(item.dateISO)}
-              </Text>
-              <Text
-                style={[
-                  styles.dayNet,
-                  {
-                    color:
-                      item.netPaise > 0
-                        ? palette.income
-                        : item.netPaise < 0
-                          ? palette.textSecondary
-                          : palette.textMuted,
-                  },
-                ]}
-              >
-                {item.items.length > 0 &&
-                item.items.every((t) => t.type === 'transfer')
-                  ? 'Transfer'
-                  : formatINR(item.netPaise, { showSign: true })}
-              </Text>
+        renderItem={({ item }) => {
+          const hasOnlyTransfers =
+            item.items.length > 0 && item.items.every((t) => t.type === 'transfer');
+          const hasOnlyGoals =
+            item.items.length > 0 &&
+            item.items.every((t) => isGoalContribution(t));
+          const hasOnlyNeutral =
+            item.items.length > 0 &&
+            item.items.every(
+              (t) => t.type === 'transfer' || isGoalContribution(t)
+            );
+          const dayHeaderLabel = hasOnlyTransfers
+            ? 'Transfer'
+            : hasOnlyGoals
+              ? 'Goal Savings'
+              : hasOnlyNeutral
+                ? 'Transfer · Goal Savings'
+                : formatINR(item.netPaise, { showSign: true });
+
+          return (
+            <View style={styles.dayGroup}>
+              <View style={styles.dayHeader}>
+                <Text style={[styles.dayLabel, { color: palette.textSecondary }]}>
+                  {formatDateHeader(item.dateISO)}
+                </Text>
+                <Text
+                  style={[
+                    styles.dayNet,
+                    {
+                      color: hasOnlyNeutral
+                        ? palette.textMuted
+                        : item.netPaise > 0
+                          ? palette.income
+                          : item.netPaise < 0
+                            ? palette.textSecondary
+                            : palette.textMuted,
+                    },
+                  ]}
+                >
+                  {dayHeaderLabel}
+                </Text>
+              </View>
+              <View style={styles.dayItems}>
+                {item.items.map((tx) => (
+                  <TransactionRow
+                    key={tx.id}
+                    transaction={tx}
+                    category={tx.categoryId ? categoryMap.get(tx.categoryId) : undefined}
+                    account={accountMap.get(tx.accountId)}
+                    toAccount={
+                      tx.toAccountId ? accountMap.get(tx.toAccountId) : undefined
+                    }
+                    palette={palette}
+                    onPress={() => onEditTransaction(tx)}
+                  />
+                ))}
+              </View>
             </View>
-            <View style={styles.dayItems}>
-              {item.items.map((tx) => (
-                <TransactionRow
-                  key={tx.id}
-                  transaction={tx}
-                  category={tx.categoryId ? categoryMap.get(tx.categoryId) : undefined}
-                  account={accountMap.get(tx.accountId)}
-                  toAccount={
-                    tx.toAccountId ? accountMap.get(tx.toAccountId) : undefined
-                  }
-                  palette={palette}
-                  onPress={() => onEditTransaction(tx)}
-                />
-              ))}
-            </View>
-          </View>
-        )}
+          );
+        }}
       />
     </View>
   );

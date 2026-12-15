@@ -166,6 +166,8 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
     });
   }
 
+  const accountIds = new Set(accounts.map((a) => a.id));
+
   const categories: Category[] = Array.isArray(candidateData.categories)
     ? candidateData.categories
         .filter((c): c is Record<string, unknown> => isRecord(c) && typeof c.id === 'string' && typeof c.name === 'string')
@@ -195,13 +197,26 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
     ) {
       return { ok: false, error: 'Invalid transaction entry in backup file.' };
     }
-    if (
-      raw.type === 'transfer' &&
-      (typeof raw.toAccountId !== 'string' ||
+    if (!accountIds.has(raw.accountId)) {
+      return {
+        ok: false,
+        error: `Transaction "${raw.id}" references unknown account "${raw.accountId}".`,
+      };
+    }
+    if (raw.type === 'transfer') {
+      if (
+        typeof raw.toAccountId !== 'string' ||
         raw.toAccountId.length === 0 ||
-        raw.toAccountId === raw.accountId)
-    ) {
-      return { ok: false, error: 'Invalid transfer transaction in backup file.' };
+        raw.toAccountId === raw.accountId
+      ) {
+        return { ok: false, error: 'Invalid transfer transaction in backup file.' };
+      }
+      if (!accountIds.has(raw.toAccountId)) {
+        return {
+          ok: false,
+          error: `Transfer "${raw.id}" references unknown destination account "${raw.toAccountId}".`,
+        };
+      }
     }
     transactions.push({
       id: raw.id,
@@ -260,7 +275,10 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
             ? (rb.cadence as BillCadence)
             : 'monthly',
           nextDueDateISO: String(rb.nextDueDateISO),
-          accountId: typeof rb.accountId === 'string' ? rb.accountId : accounts[0]?.id ?? 'acc_bank',
+          accountId:
+            typeof rb.accountId === 'string' && accountIds.has(rb.accountId)
+              ? rb.accountId
+              : accounts[0].id,
           categoryId:
             typeof rb.categoryId === 'string' ? rb.categoryId : 'cat_bills',
           active: rb.active !== false,
@@ -294,7 +312,10 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
             typeof g.targetDateISO === 'string' && isValidISODate(g.targetDateISO)
               ? g.targetDateISO
               : undefined,
-          accountId: typeof g.accountId === 'string' ? g.accountId : undefined,
+          accountId:
+            typeof g.accountId === 'string' && accountIds.has(g.accountId)
+              ? g.accountId
+              : undefined,
           color: typeof g.color === 'string' ? g.color : '#0F766E',
           icon: typeof g.icon === 'string' ? g.icon : 'shield-checkmark',
           createdAt:

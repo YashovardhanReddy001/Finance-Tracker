@@ -61,6 +61,12 @@ export function AccountsSettingsScreen({
   const insets = useSafeAreaInsets();
   const {
     state,
+    storageError,
+    storageErrorKind,
+    isSaveBlocked,
+    clearStorageError,
+    retryLoadStorage,
+    retrySaveStorage,
     palette,
     activeAccounts,
     balances,
@@ -86,6 +92,7 @@ export function AccountsSettingsScreen({
     text: string;
   } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmDeleteCatId, setConfirmDeleteCatId] = useState<string | null>(null);
   const [pendingRestore, setPendingRestore] = useState<PendingRestorePreview | null>(
     null
   );
@@ -243,6 +250,54 @@ export function AccountsSettingsScreen({
       <Text style={[styles.screenTitle, { color: palette.textPrimary }]}>
         Accounts & Backup
       </Text>
+
+      {storageError && (
+        <View
+          style={[
+            styles.storageErrorBanner,
+            {
+              backgroundColor: palette.dangerSoft,
+              borderColor: palette.danger,
+            },
+          ]}
+        >
+          <View style={styles.storageErrorTop}>
+            <Ionicons name="alert-circle" size={18} color={palette.danger} />
+            <Text style={[styles.storageErrorText, { color: palette.danger }]}>
+              {storageError}
+            </Text>
+            {storageErrorKind !== 'load' && !isSaveBlocked && (
+              <Pressable
+                accessibilityLabel="Dismiss storage error"
+                onPress={clearStorageError}
+              >
+                <Ionicons name="close" size={18} color={palette.danger} />
+              </Pressable>
+            )}
+          </View>
+          <View style={styles.storageErrorActions}>
+            <Pressable
+              onPress={() => {
+                if (storageErrorKind === 'load' || isSaveBlocked) {
+                  void retryLoadStorage();
+                } else {
+                  void retrySaveStorage();
+                }
+              }}
+              style={[
+                styles.storageRetryBtn,
+                { backgroundColor: palette.surface, borderColor: palette.danger },
+              ]}
+            >
+              <Text style={[styles.storageRetryText, { color: palette.danger }]}>
+                {storageErrorKind === 'load' || isSaveBlocked
+                  ? 'Retry Load'
+                  : 'Retry Save'}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
 
       {statusMessage && (
         <View
@@ -474,6 +529,7 @@ export function AccountsSettingsScreen({
         </View>
         <Pressable
           onPress={() => {
+            setConfirmDeleteCatId(null);
             setCatError(null);
             setCatModalOpen(true);
           }}
@@ -488,27 +544,61 @@ export function AccountsSettingsScreen({
 
       {customCategories.length > 0 && (
         <View style={styles.customCatWrap}>
-          {customCategories.map((cat) => (
-            <View
-              key={cat.id}
-              style={[
-                styles.customCatChip,
-                { backgroundColor: palette.surface, borderColor: palette.border },
-              ]}
-            >
-              <Ionicons
-                name={cat.icon as keyof typeof Ionicons.glyphMap}
-                size={15}
-                color={cat.color}
-              />
-              <Text style={[styles.customCatText, { color: palette.textPrimary }]}>
-                {cat.name}
-              </Text>
-              <Pressable onPress={() => deleteCategory(cat.id)}>
-                <Ionicons name="close-circle" size={16} color={palette.textMuted} />
-              </Pressable>
-            </View>
-          ))}
+          {customCategories.map((cat) => {
+            const isConfirming = confirmDeleteCatId === cat.id;
+            return (
+              <View
+                key={cat.id}
+                style={[
+                  styles.customCatChip,
+                  {
+                    backgroundColor: isConfirming
+                      ? palette.dangerSoft
+                      : palette.surface,
+                    borderColor: isConfirming ? palette.danger : palette.border,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={cat.icon as keyof typeof Ionicons.glyphMap}
+                  size={15}
+                  color={cat.color}
+                />
+                <Text style={[styles.customCatText, { color: palette.textPrimary }]}>
+                  {cat.name}
+                </Text>
+                {isConfirming ? (
+                  <>
+                    <Pressable
+                      onPress={() => {
+                        deleteCategory(cat.id);
+                        setConfirmDeleteCatId(null);
+                      }}
+                      style={[
+                        styles.catConfirmBtn,
+                        { backgroundColor: palette.danger },
+                      ]}
+                    >
+                      <Text style={styles.catConfirmText}>Confirm</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityLabel="Cancel category delete"
+                      onPress={() => setConfirmDeleteCatId(null)}
+                    >
+                      <Ionicons name="close" size={15} color={palette.textMuted} />
+                    </Pressable>
+                  </>
+                ) : (
+                  <Pressable
+                    accessibilityLabel={`Delete ${cat.name} category`}
+                    onPress={() => setConfirmDeleteCatId(cat.id)}
+                  >
+                    <Ionicons name="close-circle" size={16} color={palette.textMuted} />
+                  </Pressable>
+                )}
+              </View>
+            );
+          })}
         </View>
       )}
 
@@ -1188,6 +1278,37 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   screenTitle: { fontSize: 24, fontWeight: '800' },
+  storageErrorBanner: {
+    borderRadius: radii.md,
+    borderWidth: 1,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  storageErrorTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  storageErrorText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 18,
+  },
+  storageErrorActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  storageRetryBtn: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 5,
+    borderRadius: radii.full,
+    borderWidth: 1,
+  },
+  storageRetryText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
   statusBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1286,6 +1407,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   customCatText: { fontSize: 12, fontWeight: '700' },
+  catConfirmBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radii.full,
+  },
+  catConfirmText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
   card: {
     borderRadius: radii.lg,
     borderWidth: 1,

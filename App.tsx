@@ -23,6 +23,7 @@ import { PlanningScreen } from './src/screens/PlanningScreen';
 import { TransactionsScreen } from './src/screens/TransactionsScreen';
 import { isAutoLockSuppressed } from './src/storage/appLock';
 import type { AppTab, Transaction, TransactionType } from './src/types/finance';
+import { cleanupExportCache } from './src/utils/fileAdapter';
 import { shouldLockOnResume } from './src/utils/pinLogic';
 
 function MainApp() {
@@ -228,6 +229,10 @@ function MainApp() {
 }
 
 export default function App() {
+  useEffect(() => {
+    void cleanupExportCache();
+  }, []);
+
   return (
     <SafeAreaProvider>
       <FinanceProvider>

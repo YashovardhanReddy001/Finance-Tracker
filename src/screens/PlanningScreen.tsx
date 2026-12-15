@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -57,6 +57,17 @@ export function PlanningScreen({ hideModals = false }: PlanningScreenProps = {})
 
   const [subTab, setSubTab] = useState<PlanningSubTab>('budgets');
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
+  const [confirmDeleteBudgetId, setConfirmDeleteBudgetId] = useState<string | null>(null);
+  const [confirmDeleteBill, setConfirmDeleteBill] = useState(false);
+  const [confirmDeleteGoal, setConfirmDeleteGoal] = useState(false);
+
+  useEffect(() => {
+    if (hideModals) {
+      setConfirmDeleteBudgetId(null);
+      setConfirmDeleteBill(false);
+      setConfirmDeleteGoal(false);
+    }
+  }, [hideModals]);
 
   // Budget Modal State
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
@@ -133,6 +144,7 @@ export function PlanningScreen({ hideModals = false }: PlanningScreenProps = {})
   }, [state.savingsGoals]);
 
   const openBudgetModal = (categoryId?: string, existingLimitPaise?: number) => {
+    setConfirmDeleteBudgetId(null);
     setBudgetCategoryId(categoryId ?? OVERALL_BUDGET_CATEGORY_ID);
     setBudgetLimitText(
       existingLimitPaise !== undefined ? paiseToInputString(existingLimitPaise) : ''
@@ -160,7 +172,13 @@ export function PlanningScreen({ hideModals = false }: PlanningScreenProps = {})
     );
   };
 
+  const closeBillModal = () => {
+    setConfirmDeleteBill(false);
+    setBillModalOpen(false);
+  };
+
   const openBillModal = (bill?: RecurringBill) => {
+    setConfirmDeleteBill(false);
     setBillError(null);
     if (bill) {
       setEditingBill(bill);
@@ -224,10 +242,16 @@ export function PlanningScreen({ hideModals = false }: PlanningScreenProps = {})
         categoryId: billCategoryId,
       });
     }
-    setBillModalOpen(false);
+    closeBillModal();
+  };
+
+  const closeGoalModal = () => {
+    setConfirmDeleteGoal(false);
+    setGoalModalOpen(false);
   };
 
   const openGoalModal = (goal?: SavingsGoal) => {
+    setConfirmDeleteGoal(false);
     setGoalError(null);
     if (goal) {
       setEditingGoal(goal);
@@ -284,7 +308,7 @@ export function PlanningScreen({ hideModals = false }: PlanningScreenProps = {})
         icon: goalIcon,
       });
     }
-    setGoalModalOpen(false);
+    closeGoalModal();
   };
 
   const openContributeModal = (goal: SavingsGoal) => {
@@ -336,6 +360,9 @@ export function PlanningScreen({ hideModals = false }: PlanningScreenProps = {})
                 onPress={() => {
                   setSubTab(tab.id);
                   setBannerMsg(null);
+                  setConfirmDeleteBudgetId(null);
+                  setConfirmDeleteBill(false);
+                  setConfirmDeleteGoal(false);
                 }}
                 style={[
                   styles.subTabBtn,
@@ -381,7 +408,10 @@ export function PlanningScreen({ hideModals = false }: PlanningScreenProps = {})
             <View style={styles.toolbarRow}>
               <MonthSwitcher
                 monthKey={selectedMonthKey}
-                onChange={setSelectedMonthKey}
+                onChange={(mk) => {
+                  setConfirmDeleteBudgetId(null);
+                  setSelectedMonthKey(mk);
+                }}
                 palette={palette}
               />
               <Pressable
@@ -493,9 +523,33 @@ export function PlanningScreen({ hideModals = false }: PlanningScreenProps = {})
                           ? `${formatINR(b.remainingPaise)} remaining`
                           : `Exceeded by ${formatINR(Math.abs(b.remainingPaise))}`}
                       </Text>
-                      <Pressable onPress={() => deleteBudget(b.budget.id)}>
-                        <Text style={[styles.deleteLink, { color: palette.danger }]}>
-                          Remove
+                      <Pressable
+                        onPress={() => {
+                          if (confirmDeleteBudgetId !== b.budget.id) {
+                            setConfirmDeleteBudgetId(b.budget.id);
+                            return;
+                          }
+                          deleteBudget(b.budget.id);
+                          setConfirmDeleteBudgetId(null);
+                        }}
+                        style={
+                          confirmDeleteBudgetId === b.budget.id
+                            ? [styles.confirmDeletePill, { backgroundColor: palette.danger }]
+                            : undefined
+                        }
+                      >
+                        <Text
+                          style={[
+                            styles.deleteLink,
+                            {
+                              color:
+                                confirmDeleteBudgetId === b.budget.id
+                                  ? '#FFFFFF'
+                                  : palette.danger,
+                            },
+                          ]}
+                        >
+                          {confirmDeleteBudgetId === b.budget.id ? 'Confirm' : 'Remove'}
                         </Text>
                       </Pressable>
                     </View>
@@ -922,13 +976,13 @@ export function PlanningScreen({ hideModals = false }: PlanningScreenProps = {})
           visible={billModalOpen && !hideModals}
           transparent
           animationType="slide"
-          onRequestClose={() => setBillModalOpen(false)}
+          onRequestClose={closeBillModal}
         >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalBackdrop}
         >
-          <Pressable style={styles.modalScrim} onPress={() => setBillModalOpen(false)} />
+          <Pressable style={styles.modalScrim} onPress={closeBillModal} />
           <ScrollView
             style={[styles.modalScrollCard, { backgroundColor: palette.surface }]}
             keyboardShouldPersistTaps="handled"
@@ -1101,18 +1155,34 @@ export function PlanningScreen({ hideModals = false }: PlanningScreenProps = {})
               {editingBill && (
                 <Pressable
                   onPress={() => {
+                    if (!confirmDeleteBill) {
+                      setConfirmDeleteBill(true);
+                      return;
+                    }
                     deleteRecurringBill(editingBill.id);
-                    setBillModalOpen(false);
+                    closeBillModal();
                   }}
-                  style={[styles.cancelBtn, { backgroundColor: palette.dangerSoft }]}
+                  style={[
+                    styles.cancelBtn,
+                    {
+                      backgroundColor: confirmDeleteBill
+                        ? palette.danger
+                        : palette.dangerSoft,
+                    },
+                  ]}
                 >
-                  <Text style={[styles.cancelBtnText, { color: palette.danger }]}>
-                    Delete
+                  <Text
+                    style={[
+                      styles.cancelBtnText,
+                      { color: confirmDeleteBill ? '#FFFFFF' : palette.danger },
+                    ]}
+                  >
+                    {confirmDeleteBill ? 'Confirm' : 'Delete'}
                   </Text>
                 </Pressable>
               )}
               <Pressable
-                onPress={() => setBillModalOpen(false)}
+                onPress={closeBillModal}
                 style={[styles.cancelBtn, { backgroundColor: palette.surfaceAlt }]}
               >
                 <Text style={[styles.cancelBtnText, { color: palette.textSecondary }]}>
@@ -1139,13 +1209,13 @@ export function PlanningScreen({ hideModals = false }: PlanningScreenProps = {})
           visible={goalModalOpen && !hideModals}
           transparent
           animationType="slide"
-          onRequestClose={() => setGoalModalOpen(false)}
+          onRequestClose={closeGoalModal}
         >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalBackdrop}
         >
-          <Pressable style={styles.modalScrim} onPress={() => setGoalModalOpen(false)} />
+          <Pressable style={styles.modalScrim} onPress={closeGoalModal} />
           <ScrollView
             style={[styles.modalScrollCard, { backgroundColor: palette.surface }]}
             keyboardShouldPersistTaps="handled"
@@ -1277,18 +1347,34 @@ export function PlanningScreen({ hideModals = false }: PlanningScreenProps = {})
               {editingGoal && (
                 <Pressable
                   onPress={() => {
+                    if (!confirmDeleteGoal) {
+                      setConfirmDeleteGoal(true);
+                      return;
+                    }
                     deleteSavingsGoal(editingGoal.id);
-                    setGoalModalOpen(false);
+                    closeGoalModal();
                   }}
-                  style={[styles.cancelBtn, { backgroundColor: palette.dangerSoft }]}
+                  style={[
+                    styles.cancelBtn,
+                    {
+                      backgroundColor: confirmDeleteGoal
+                        ? palette.danger
+                        : palette.dangerSoft,
+                    },
+                  ]}
                 >
-                  <Text style={[styles.cancelBtnText, { color: palette.danger }]}>
-                    Delete
+                  <Text
+                    style={[
+                      styles.cancelBtnText,
+                      { color: confirmDeleteGoal ? '#FFFFFF' : palette.danger },
+                    ]}
+                  >
+                    {confirmDeleteGoal ? 'Confirm' : 'Delete'}
                   </Text>
                 </Pressable>
               )}
               <Pressable
-                onPress={() => setGoalModalOpen(false)}
+                onPress={closeGoalModal}
                 style={[styles.cancelBtn, { backgroundColor: palette.surfaceAlt }]}
               >
                 <Text style={[styles.cancelBtnText, { color: palette.textSecondary }]}>
@@ -1552,6 +1638,11 @@ const styles = StyleSheet.create({
   },
   footerHint: { fontSize: 12, fontWeight: '600' },
   deleteLink: { fontSize: 12, fontWeight: '700' },
+  confirmDeletePill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radii.full,
+  },
   summaryCard: {
     flexDirection: 'row',
     alignItems: 'center',

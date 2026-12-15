@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { AppState, type AppStateStatus, useColorScheme } from 'react-native';
 import { createEmptyFinanceState } from '../constants/defaults';
 import { resolvePalette, type ThemePalette } from '../constants/theme';
 import {
@@ -82,9 +82,17 @@ export interface NewSavingsGoalInput {
   icon: string;
 }
 
+export type StorageErrorKind = 'load' | 'save' | null;
+
 interface FinanceContextValue {
   state: FinanceState;
   isLoading: boolean;
+  storageError: string | null;
+  storageErrorKind: StorageErrorKind;
+  isSaveBlocked: boolean;
+  clearStorageError: () => void;
+  retryLoadStorage: () => Promise<boolean>;
+  retrySaveStorage: () => Promise<boolean>;
   palette: ThemePalette;
   selectedMonthKey: string;
   setSelectedMonthKey: (monthKey: string) => void;
@@ -141,6 +149,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const [state, setState] = useState<FinanceState>(() => createEmptyFinanceState());
   const [isLoading, setIsLoading] = useState(true);
+  const [storageError, setStorageError] = useState<string | null>(null);
+  const [storageErrorKind, setStorageErrorKind] = useState<StorageErrorKind>(null);
+  const [isSaveBlocked, setIsSaveBlocked] = useState(false);
+  const [todayKey, setTodayKey] = useState<string>(() => todayISO());
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => currentMonthKey());
   const [lockStatus, setLockStatus] = useState<LockStatus>({
     config: { ...DEFAULT_LOCK_CONFIG },
@@ -151,6 +163,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const [isLocked, setIsLocked] = useState(false);
 
   const stateRef = useRef<FinanceState>(state);
+  const saveBlockedRef = useRef<boolean>(false);
+  const loadErrorMsgRef = useRef<string | null>(null);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const lockStatusRef = useRef<LockStatus>(lockStatus);
   const lockSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -159,8 +173,21 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     let mounted = true;
     Promise.all([loadFinanceState(), loadLockStatus()]).then(([loaded, loadedLock]) => {
       if (mounted) {
-        stateRef.current = loaded;
-        setState(loaded);
+        if (loaded.loadError) {
+          saveBlockedRef.current = true;
+          loadErrorMsgRef.current = loaded.loadError;
+          setIsSaveBlocked(true);
+          setStorageError(loaded.loadError);
+          setStorageErrorKind('load');
+        } else {
+          saveBlockedRef.current = false;
+          loadErrorMsgRef.current = null;
+          setIsSaveBlocked(false);
+          setStorageError(null);
+          setStorageErrorKind(null);
+        }
+        stateRef.current = loaded.state;
+        setState(loaded.state);
         lockStatusRef.current = loadedLock;
         setLockStatus(loadedLock);
         setIsLocked(Boolean(loadedLock.config.enabled && loadedLock.hasPin));
@@ -172,16 +199,114 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const commitState = useCallback((updater: (prev: FinanceState) => FinanceState) => {
-    const next = updater(stateRef.current);
-    stateRef.current = next;
-    setState(next);
+  useEffect(() => {
+    if (typeof AppState?.addEventListener !== 'function') return;
+    const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
+      if (nextState === 'active') {
+        const latestToday = todayISO();
+        setTodayKey((prev) => (prev === latestToday ? prev : latestToday));
+      }
+    });
+    return () => sub.remove();
+  }, []);
+
+  const clearStorageError = useCallback(() => {
+    if (saveBlockedRef.current) {
+      return;
+    }
+    setStorageError(null);
+    setStorageErrorKind(null);
+  }, []);
+
+  const retryLoadStorage = useCallback(async (): Promise<boolean> => {
+    const loaded = await loadFinanceState();
+    if (loaded.loadError) {
+      saveBlockedRef.current = true;
+      loadErrorMsgRef.current = loaded.loadError;
+      setIsSaveBlocked(true);
+      setStorageError(loaded.loadError);
+      setStorageErrorKind('load');
+      return false;
+    }
+    saveBlockedRef.current = false;
+    loadErrorMsgRef.current = null;
+    setIsSaveBlocked(false);
+    stateRef.current = loaded.state;
+    setState(loaded.state);
+    setStorageError(null);
+    setStorageErrorKind(null);
+    return true;
+  }, []);
+
+  const retrySaveStorage = useCallback(async (): Promise<boolean> => {
+    if (saveBlockedRef.current) {
+      return false;
+    }
+    const snapshot = stateRef.current;
+    let ok = false;
     saveQueueRef.current = saveQueueRef.current
-      .then(() => saveFinanceState(next))
+      .then(async () => {
+        await saveFinanceState(snapshot);
+        ok = true;
+        if (!saveBlockedRef.current) {
+          setStorageError(null);
+          setStorageErrorKind(null);
+        }
+      })
       .catch((err) => {
         console.warn('Failed to persist finance state:', err);
+        const reason = err instanceof Error ? err.message : 'Unknown error';
+        setStorageError(
+          `Could not save changes locally (${reason}). Export a JSON backup in Settings.`
+        );
+        setStorageErrorKind('save');
       });
+    await saveQueueRef.current;
+    return ok;
   }, []);
+
+  const commitState = useCallback(
+    (
+      updater: (prev: FinanceState) => FinanceState,
+      options?: { allowSave?: boolean }
+    ) => {
+      const next = updater(stateRef.current);
+      stateRef.current = next;
+      setState(next);
+      if (options?.allowSave) {
+        saveBlockedRef.current = false;
+        loadErrorMsgRef.current = null;
+        setIsSaveBlocked(false);
+      }
+      if (saveBlockedRef.current) {
+        setStorageErrorKind('load');
+        setStorageError(
+          (prev) =>
+            prev ??
+            loadErrorMsgRef.current ??
+            'Auto-saving is paused because saved local data failed to load. Retry loading, restore a backup, or reset.'
+        );
+        return;
+      }
+      saveQueueRef.current = saveQueueRef.current
+        .then(async () => {
+          await saveFinanceState(next);
+          if (!saveBlockedRef.current) {
+            setStorageError(null);
+            setStorageErrorKind(null);
+          }
+        })
+        .catch((err) => {
+          console.warn('Failed to persist finance state:', err);
+          const reason = err instanceof Error ? err.message : 'Unknown error';
+          setStorageError(
+            `Could not save changes locally (${reason}). Export a JSON backup in Settings.`
+          );
+          setStorageErrorKind('save');
+        });
+    },
+    []
+  );
 
   const palette = useMemo(
     () => resolvePalette(state.themePreference, systemScheme),
@@ -230,11 +355,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   );
 
   const dueBillsCount = useMemo(() => {
-    const today = todayISO();
     return state.recurringBills.filter(
-      (b) => b.active && getDueDaysDelta(b.nextDueDateISO, today) <= 3
+      (b) => b.active && getDueDaysDelta(b.nextDueDateISO, todayKey) <= 3
     ).length;
-  }, [state.recurringBills]);
+  }, [state.recurringBills, todayKey]);
 
   const addTransaction = useCallback(
     (input: NewTransactionInput): Transaction => {
@@ -702,16 +826,23 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     triggerLightHaptic();
     const empty = createEmptyFinanceState();
     setSelectedMonthKey(currentMonthKey());
-    commitState((prev) => ({
-      ...empty,
-      themePreference: prev.themePreference,
-    }));
+    setStorageError(null);
+    setStorageErrorKind(null);
+    commitState(
+      (prev) => ({
+        ...empty,
+        themePreference: prev.themePreference,
+      }),
+      { allowSave: true }
+    );
   }, [commitState]);
 
   const restoreState = useCallback(
     (nextState: FinanceState) => {
       triggerSuccessHaptic();
-      commitState(() => nextState);
+      setStorageError(null);
+      setStorageErrorKind(null);
+      commitState(() => nextState, { allowSave: true });
     },
     [commitState]
   );
@@ -791,6 +922,12 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     () => ({
       state,
       isLoading,
+      storageError,
+      storageErrorKind,
+      isSaveBlocked,
+      clearStorageError,
+      retryLoadStorage,
+      retrySaveStorage,
       palette,
       selectedMonthKey,
       setSelectedMonthKey,
@@ -835,6 +972,12 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     [
       state,
       isLoading,
+      storageError,
+      storageErrorKind,
+      isSaveBlocked,
+      clearStorageError,
+      retryLoadStorage,
+      retrySaveStorage,
       palette,
       selectedMonthKey,
       balances,
