@@ -14,9 +14,11 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PinSetupModal, type PinModalMode } from '../components/PinSetupModal';
+import { BrandAvatar } from '../components/BrandAvatar';
 import {
   ACCOUNT_TYPE_META,
   COLOR_SWATCHES,
+  DEFAULT_APP_BRANDING,
   ICON_SWATCHES,
 } from '../constants/defaults';
 import { radii, spacing } from '../constants/theme';
@@ -24,10 +26,13 @@ import { useFinance } from '../context/FinanceContext';
 import type {
   Account,
   AccountType,
+  AppAvatarPreset,
+  AppBranding,
   CategoryKind,
   FinanceState,
   ThemePreference,
 } from '../types/finance';
+import { isCustomBranding } from '../utils/branding';
 import {
   parseAndValidateBackup,
   serializeBackupJSON,
@@ -35,7 +40,12 @@ import {
 } from '../utils/backup';
 import { formatINR, paiseToInputString, rupeesToPaise } from '../utils/currency';
 import { todayISO } from '../utils/date';
-import { exportTextFile, pickTextFile } from '../utils/fileAdapter';
+import {
+  cleanupCustomAvatars,
+  exportTextFile,
+  pickCustomAvatarImage,
+  pickTextFile,
+} from '../utils/fileAdapter';
 import type { AutoLockMode } from '../utils/pinLogic';
 
 interface PendingRestorePreview {
@@ -68,6 +78,7 @@ export function AccountsSettingsScreen({
     retryLoadStorage,
     retrySaveStorage,
     palette,
+    branding,
     activeAccounts,
     balances,
     accountTypeTotals,
@@ -77,6 +88,8 @@ export function AccountsSettingsScreen({
     addCategory,
     deleteCategory,
     setThemePreference,
+    updateBranding,
+    resetBranding,
     loadSampleData,
     resetAllData,
     restoreState,
@@ -116,6 +129,100 @@ export function AccountsSettingsScreen({
 
   // Security PIN Modal
   const [pinModalMode, setPinModalMode] = useState<PinModalMode | null>(null);
+
+  // App Branding Modal
+  const [brandModalOpen, setBrandModalOpen] = useState(false);
+  const [brandName, setBrandName] = useState(branding.appName);
+  const [brandSubtitle, setBrandSubtitle] = useState(branding.appSubtitle);
+  const [brandAvatarType, setBrandAvatarType] = useState<AppAvatarPreset>(
+    branding.avatarType
+  );
+  const [brandAvatarColor, setBrandAvatarColor] = useState(
+    branding.avatarColor ?? COLOR_SWATCHES[0]
+  );
+  const [brandAvatarIcon, setBrandAvatarIcon] = useState(
+    branding.avatarIcon ?? 'wallet'
+  );
+  const [brandAvatarUri, setBrandAvatarUri] = useState<string | undefined>(
+    branding.avatarUri
+  );
+  const [brandError, setBrandError] = useState<string | null>(null);
+  const [pickingAvatar, setPickingAvatar] = useState(false);
+
+  const brandDraftPreview: AppBranding = {
+    appName: brandName.trim() || DEFAULT_APP_BRANDING.appName,
+    appSubtitle: brandSubtitle.trim(),
+    avatarType: brandAvatarType,
+    avatarColor: brandAvatarColor,
+    avatarIcon: brandAvatarIcon,
+    avatarUri: brandAvatarType === 'image' ? brandAvatarUri : undefined,
+  };
+
+  const openBrandingModal = () => {
+    setBrandName(branding.appName);
+    setBrandSubtitle(branding.appSubtitle);
+    setBrandAvatarType(branding.avatarType);
+    setBrandAvatarColor(branding.avatarColor ?? COLOR_SWATCHES[0]);
+    setBrandAvatarIcon(branding.avatarIcon ?? 'wallet');
+    setBrandAvatarUri(branding.avatarUri);
+    setBrandError(null);
+    setBrandModalOpen(true);
+  };
+
+  const handlePickAvatarPhoto = async () => {
+    setBrandError(null);
+    setPickingAvatar(true);
+    try {
+      const picked = await pickCustomAvatarImage();
+      if (picked.canceled) return;
+      if ('error' in picked) {
+        setBrandError(picked.error);
+        return;
+      }
+      setBrandAvatarUri(picked.uri);
+      setBrandAvatarType('image');
+    } finally {
+      setPickingAvatar(false);
+    }
+  };
+
+  const handleSaveBranding = () => {
+    const cleanName = brandName.trim();
+    if (!cleanName) {
+      setBrandError('Enter an app name.');
+      return;
+    }
+    if (brandAvatarType === 'image' && !brandAvatarUri) {
+      setBrandError('Choose a photo or pick another avatar style.');
+      return;
+    }
+    updateBranding({
+      appName: cleanName,
+      appSubtitle: brandSubtitle.trim(),
+      avatarType: brandAvatarType,
+      avatarColor: brandAvatarColor,
+      avatarIcon: brandAvatarIcon,
+      avatarUri: brandAvatarType === 'image' ? brandAvatarUri : undefined,
+    });
+    if (brandAvatarType !== 'image') {
+      void cleanupCustomAvatars();
+    }
+    setBrandModalOpen(false);
+    setStatusMessage({
+      ok: true,
+      text: `Saved branding "${cleanName}".`,
+    });
+  };
+
+  const handleResetBranding = () => {
+    resetBranding();
+    void cleanupCustomAvatars();
+    setBrandModalOpen(false);
+    setStatusMessage({
+      ok: true,
+      text: 'Restored default KFT branding and logo.',
+    });
+  };
 
   const openAccountModal = (account?: Account, presetType: AccountType = 'bank') => {
     setAccError(null);
@@ -376,14 +483,78 @@ export function AccountsSettingsScreen({
         </View>
       )}
 
+      {/* App Profile & Branding */}
+      <View
+        style={[
+          styles.brandCard,
+          { backgroundColor: palette.surface, borderColor: palette.border },
+        ]}
+      >
+        <BrandAvatar
+          branding={branding}
+          size={46}
+          borderRadius={12}
+          borderColor={palette.border}
+        />
+        <View style={{ flex: 1 }}>
+          <View style={styles.brandTitleRow}>
+            <Text
+              style={[styles.itemTitle, { color: palette.textPrimary }]}
+              numberOfLines={1}
+            >
+              {branding.appName}
+            </Text>
+            <View
+              style={[
+                styles.brandBadge,
+                {
+                  backgroundColor: isCustomBranding(branding)
+                    ? palette.primarySoft
+                    : palette.surfaceAlt,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.brandBadgeText,
+                  {
+                    color: isCustomBranding(branding)
+                      ? palette.primaryText
+                      : palette.textMuted,
+                  },
+                ]}
+              >
+                {isCustomBranding(branding) ? 'Custom' : 'Default'}
+              </Text>
+            </View>
+          </View>
+          <Text
+            style={[styles.itemSub, { color: palette.textMuted }]}
+            numberOfLines={1}
+          >
+            {branding.appSubtitle || 'App name & avatar shown across screens'}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityLabel="Customize app name and avatar"
+          onPress={openBrandingModal}
+          style={[styles.smallAddBtn, { backgroundColor: palette.primarySoft }]}
+        >
+          <Ionicons name="create-outline" size={15} color={palette.primaryText} />
+          <Text style={[styles.smallAddText, { color: palette.primaryText }]}>
+            Customize
+          </Text>
+        </Pressable>
+      </View>
+
       {/* Accounts Section */}
       <View style={styles.sectionHeader}>
-        <View>
+        <View style={{ flex: 1, paddingRight: spacing.sm }}>
           <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
             Accounts & Wallets
           </Text>
           <Text style={[styles.sectionSub, { color: palette.textMuted }]}>
-            Total Net Worth: {formatINR(netWorthPaise)}
+            Net Worth: {formatINR(netWorthPaise)} · Tap any account to rename or edit
           </Text>
         </View>
         <Pressable
@@ -501,14 +672,21 @@ export function AccountsSettingsScreen({
                         {formatINR(acc.openingBalancePaise)}
                       </Text>
                     </View>
-                    <Text
-                      style={[
-                        styles.itemAmt,
-                        { color: bal < 0 ? palette.expense : palette.textPrimary },
-                      ]}
-                    >
-                      {formatINR(bal)}
-                    </Text>
+                    <View style={styles.itemAmtCol}>
+                      <Text
+                        style={[
+                          styles.itemAmt,
+                          { color: bal < 0 ? palette.expense : palette.textPrimary },
+                        ]}
+                      >
+                        {formatINR(bal)}
+                      </Text>
+                      <Ionicons
+                        name="create-outline"
+                        size={15}
+                        color={palette.textMuted}
+                      />
+                    </View>
                   </Pressable>
                 );
               })}
@@ -942,7 +1120,7 @@ export function AccountsSettingsScreen({
         >
           <Ionicons name="hardware-chip-outline" size={16} color={palette.primaryText} />
           <Text style={[styles.deviceInfoText, { color: palette.textSecondary }]}>
-            KFT · Foreground only (0 background tasks) · Local data ~{storageSizeKB} KB
+            {branding.appName} · Foreground only (0 background tasks) · Local data ~{storageSizeKB} KB
           </Text>
         </View>
       </View>
@@ -973,20 +1151,36 @@ export function AccountsSettingsScreen({
               {editingAcc ? 'Edit Account' : 'Add Account'}
             </Text>
 
-            <TextInput
-              value={accName}
-              onChangeText={setAccName}
-              placeholder="Account name (e.g. SBI Savings, Cash)"
-              placeholderTextColor={palette.textMuted}
+            <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
+              Account Name
+            </Text>
+            <View
               style={[
-                styles.input,
+                styles.inputWithClear,
                 {
                   backgroundColor: palette.bg,
                   borderColor: palette.border,
-                  color: palette.textPrimary,
                 },
               ]}
-            />
+            >
+              <TextInput
+                value={accName}
+                onChangeText={setAccName}
+                placeholder="Account name (e.g. HDFC Savings, SBI, Cash)"
+                placeholderTextColor={palette.textMuted}
+                selectTextOnFocus
+                style={[styles.inputFlex, { color: palette.textPrimary }]}
+              />
+              {accName.length > 0 && (
+                <Pressable
+                  accessibilityLabel="Clear account name"
+                  onPress={() => setAccName('')}
+                  hitSlop={6}
+                >
+                  <Ionicons name="close-circle" size={18} color={palette.textMuted} />
+                </Pressable>
+              )}
+            </View>
 
             <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
               Account Type
@@ -1242,6 +1436,286 @@ export function AccountsSettingsScreen({
         </KeyboardAvoidingView>
       </Modal>
       )}
+      {/* App Branding Modal */}
+      {brandModalOpen && (
+        <Modal
+          visible={brandModalOpen && !hideModals}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setBrandModalOpen(false)}
+        >
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={styles.modalBackdrop}
+          >
+            <Pressable
+              style={styles.modalScrim}
+              onPress={() => setBrandModalOpen(false)}
+            />
+            <View
+              style={[
+                styles.modalCard,
+                {
+                  backgroundColor: palette.surface,
+                  maxHeight: '88%',
+                  paddingBottom: Math.max(insets.bottom, spacing.lg),
+                },
+              ]}
+            >
+              <Text style={[styles.modalTitle, { color: palette.textPrimary }]}>
+                Customize App Name & Avatar
+              </Text>
+
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ gap: spacing.md }}
+              >
+
+              <View
+                style={[
+                  styles.brandPreviewBox,
+                  { backgroundColor: palette.bg, borderColor: palette.border },
+                ]}
+              >
+                <BrandAvatar
+                  branding={brandDraftPreview}
+                  size={44}
+                  borderRadius={12}
+                  borderColor={palette.border}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[styles.brandPreviewName, { color: palette.textPrimary }]}
+                    numberOfLines={1}
+                  >
+                    {brandDraftPreview.appName}
+                  </Text>
+                  {brandDraftPreview.appSubtitle.length > 0 && (
+                    <Text
+                      style={[styles.itemSub, { color: palette.textMuted }]}
+                      numberOfLines={1}
+                    >
+                      {brandDraftPreview.appSubtitle}
+                    </Text>
+                  )}
+                </View>
+              </View>
+
+              <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
+                App Name
+              </Text>
+              <TextInput
+                value={brandName}
+                onChangeText={setBrandName}
+                maxLength={24}
+                placeholder="e.g. KFT, MyFin, Yash Ledger"
+                placeholderTextColor={palette.textMuted}
+                selectTextOnFocus
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: palette.bg,
+                    borderColor: palette.border,
+                    color: palette.textPrimary,
+                  },
+                ]}
+              />
+
+              <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
+                Subtitle (Optional)
+              </Text>
+              <TextInput
+                value={brandSubtitle}
+                onChangeText={setBrandSubtitle}
+                maxLength={40}
+                placeholder="e.g. KYRs Fin Tracker (or leave blank)"
+                placeholderTextColor={palette.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: palette.bg,
+                    borderColor: palette.border,
+                    color: palette.textPrimary,
+                  },
+                ]}
+              />
+
+              <Text style={[styles.fieldLabel, { color: palette.textSecondary }]}>
+                Avatar Style
+              </Text>
+              <View style={styles.themeRow}>
+                {(
+                  [
+                    { id: 'default', label: 'Default' },
+                    { id: 'monogram', label: 'Initials' },
+                    { id: 'icon', label: 'Icon' },
+                    { id: 'image', label: 'Photo' },
+                  ] as { id: AppAvatarPreset; label: string }[]
+                ).map((opt) => {
+                  const active = brandAvatarType === opt.id;
+                  return (
+                    <Pressable
+                      key={opt.id}
+                      onPress={() => {
+                        setBrandAvatarType(opt.id);
+                        setBrandError(null);
+                      }}
+                      style={[
+                        styles.themeChip,
+                        {
+                          backgroundColor: active
+                            ? palette.primarySoft
+                            : palette.surfaceAlt,
+                          borderColor: active ? palette.primary : palette.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.themeChipText,
+                          {
+                            color: active
+                              ? palette.primaryText
+                              : palette.textSecondary,
+                          },
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {(brandAvatarType === 'monogram' || brandAvatarType === 'icon') && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: spacing.sm }}
+                >
+                  {COLOR_SWATCHES.map((c) => (
+                    <Pressable
+                      key={c}
+                      onPress={() => setBrandAvatarColor(c)}
+                      style={[
+                        styles.swatchDot,
+                        {
+                          backgroundColor: c,
+                          borderWidth: brandAvatarColor === c ? 3 : 0,
+                          borderColor: palette.textPrimary,
+                        },
+                      ]}
+                    />
+                  ))}
+                </ScrollView>
+              )}
+
+              {brandAvatarType === 'icon' && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: spacing.sm }}
+                >
+                  {ICON_SWATCHES.map((ic) => (
+                    <Pressable
+                      key={ic}
+                      onPress={() => setBrandAvatarIcon(ic)}
+                      style={[
+                        styles.iconOption,
+                        {
+                          backgroundColor:
+                            brandAvatarIcon === ic
+                              ? palette.primarySoft
+                              : palette.surfaceAlt,
+                          borderColor:
+                            brandAvatarIcon === ic ? palette.primary : palette.border,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name={ic as keyof typeof Ionicons.glyphMap}
+                        size={18}
+                        color={brandAvatarColor}
+                      />
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              )}
+
+              {brandAvatarType === 'image' && (
+                <Pressable
+                  disabled={pickingAvatar}
+                  onPress={() => void handlePickAvatarPhoto()}
+                  style={[
+                    styles.secondaryBtn,
+                    {
+                      flex: 0,
+                      backgroundColor: palette.primarySoft,
+                      flexDirection: 'row',
+                      gap: spacing.sm,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="image-outline"
+                    size={18}
+                    color={palette.primaryText}
+                  />
+                  <Text
+                    style={[styles.secondaryBtnText, { color: palette.primaryText }]}
+                  >
+                    {pickingAvatar
+                      ? 'Opening Picker...'
+                      : brandAvatarUri
+                        ? 'Change Custom Photo'
+                        : 'Choose Photo from Device'}
+                  </Text>
+                </Pressable>
+              )}
+
+              {brandError && (
+                <Text style={[styles.errorText, { color: palette.danger }]}>
+                  {brandError}
+                </Text>
+              )}
+              </ScrollView>
+
+              <View style={styles.rowGap}>
+                <Pressable
+                  onPress={handleResetBranding}
+                  style={[styles.secondaryBtn, { backgroundColor: palette.surfaceAlt }]}
+                >
+                  <Text
+                    style={[styles.secondaryBtnText, { color: palette.textSecondary }]}
+                  >
+                    Reset
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setBrandModalOpen(false)}
+                  style={[styles.secondaryBtn, { backgroundColor: palette.surfaceAlt }]}
+                >
+                  <Text
+                    style={[styles.secondaryBtnText, { color: palette.textSecondary }]}
+                  >
+                    Cancel
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleSaveBranding}
+                  style={[styles.primaryBtn, { backgroundColor: palette.primary }]}
+                >
+                  <Text style={[styles.primaryBtnText, { color: palette.onPrimary }]}>
+                    Save
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          </KeyboardAvoidingView>
+        </Modal>
+      )}
+
       {/* Security PIN Modal */}
       {pinModalMode && (
         <PinSetupModal
@@ -1391,7 +1865,51 @@ const styles = StyleSheet.create({
   },
   itemTitle: { fontSize: 15, fontWeight: '700' },
   itemSub: { fontSize: 12, fontWeight: '500', marginTop: 2 },
+  itemAmtCol: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   itemAmt: { fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  brandCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+  },
+  brandTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  brandBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radii.full,
+  },
+  brandBadgeText: { fontSize: 10, fontWeight: '700' },
+  brandPreviewBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+  },
+  brandPreviewName: { fontSize: 18, fontWeight: '800' },
+  inputWithClear: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    height: 46,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+  },
+  inputFlex: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 15,
+    height: '100%',
+  },
   customCatWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -1,6 +1,14 @@
-import type { Account, Category, FinanceState } from '../types/finance';
+import type { Account, AppBranding, Category, FinanceState } from '../types/finance';
 
 export const CURRENT_SCHEMA_VERSION = 1;
+
+export const DEFAULT_APP_BRANDING: AppBranding = {
+  appName: 'KFT',
+  appSubtitle: 'KYRs Fin Tracker',
+  avatarType: 'default',
+  avatarIcon: 'wallet',
+  avatarColor: '#0F766E',
+};
 
 export const DEFAULT_CATEGORIES: Category[] = [
   { id: 'cat_groceries', name: 'Groceries', kind: 'expense', icon: 'cart', color: '#059669' },
@@ -122,6 +130,7 @@ export function createEmptyFinanceState(): FinanceState {
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     themePreference: 'system',
+    branding: { ...DEFAULT_APP_BRANDING },
     accounts: DEFAULT_ACCOUNTS.map((acc) => ({ ...acc })),
     categories: DEFAULT_CATEGORIES.map((cat) => ({ ...cat })),
     transactions: [],

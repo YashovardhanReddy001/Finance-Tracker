@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { BrandAvatar } from '../components/BrandAvatar';
 import { MonthSwitcher } from '../components/MonthSwitcher';
 import { ProgressBar } from '../components/ProgressBar';
 import { TransactionRow } from '../components/TransactionRow';
@@ -47,6 +47,7 @@ export function DashboardScreen({
     retryLoadStorage,
     retrySaveStorage,
     palette,
+    branding,
     selectedMonthKey,
     setSelectedMonthKey,
     activeAccounts,
@@ -160,24 +161,35 @@ export function DashboardScreen({
     >
       {/* Top Header */}
       <View style={styles.topRow}>
-        <View style={styles.brandRow}>
-          <Image
-            source={require('../../assets/kft-logo.png')}
-            style={[styles.brandLogo, { borderColor: palette.border }]}
-            resizeMode="cover"
+        <Pressable
+          accessibilityLabel="Customize app name and avatar"
+          onPress={() => onNavigateTab('settings')}
+          style={styles.brandRow}
+          hitSlop={4}
+        >
+          <BrandAvatar
+            branding={branding}
+            size={38}
+            borderRadius={10}
+            borderColor={palette.border}
           />
           <View style={styles.brandBlock}>
-            <Text style={[styles.brandName, { color: palette.textPrimary }]}>
-              KFT
-            </Text>
             <Text
-              style={[styles.brandSub, { color: palette.textMuted }]}
+              style={[styles.brandName, { color: palette.textPrimary }]}
               numberOfLines={1}
             >
-              KYRs Fin Tracker
+              {branding.appName}
             </Text>
+            {branding.appSubtitle.length > 0 && (
+              <Text
+                style={[styles.brandSub, { color: palette.textMuted }]}
+                numberOfLines={1}
+              >
+                {branding.appSubtitle}
+              </Text>
+            )}
           </View>
-        </View>
+        </Pressable>
         <MonthSwitcher
           monthKey={selectedMonthKey}
           onChange={setSelectedMonthKey}

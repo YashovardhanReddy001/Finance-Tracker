@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BrandAvatar } from './BrandAvatar';
+import { DEFAULT_APP_BRANDING } from '../constants/defaults';
 import { radii, spacing, type ThemePalette } from '../constants/theme';
+import type { AppBranding } from '../types/finance';
 import {
   loadPinLockoutState,
   promptBiometricUnlock,
@@ -19,6 +22,7 @@ import {
 
 interface LockScreenProps {
   palette: ThemePalette;
+  branding?: AppBranding;
   biometricEnabled: boolean;
   biometricAvailable: boolean;
   biometricLabel: string;
@@ -35,6 +39,7 @@ const KEYPAD_ROWS: (string | 'bio' | 'back')[][] = [
 
 export function LockScreen({
   palette,
+  branding = DEFAULT_APP_BRANDING,
   biometricEnabled,
   biometricAvailable,
   biometricLabel,
@@ -197,12 +202,13 @@ export function LockScreen({
         style={[styles.curtainRoot, { backgroundColor: '#000000' }]}
         edges={['top', 'bottom']}
       >
-        <Image
-          source={require('../../assets/kft-logo.png')}
+        <BrandAvatar
+          branding={branding}
+          size={72}
+          borderRadius={22}
           style={styles.curtainLogo}
-          resizeMode="cover"
         />
-        <Text style={styles.curtainTitle}>KFT Protected</Text>
+        <Text style={styles.curtainTitle}>{branding.appName} Protected</Text>
       </SafeAreaView>
     );
   }
@@ -213,13 +219,15 @@ export function LockScreen({
       edges={['top', 'bottom']}
     >
       <View style={styles.topSection}>
-        <Image
-          source={require('../../assets/kft-logo.png')}
-          style={[styles.logo, { borderColor: palette.border }]}
-          resizeMode="cover"
+        <BrandAvatar
+          branding={branding}
+          size={64}
+          borderRadius={20}
+          borderColor={palette.border}
+          style={styles.logo}
         />
         <Text style={[styles.title, { color: palette.textPrimary }]}>
-          KFT Locked
+          {branding.appName} Locked
         </Text>
         <Text style={[styles.subtitle, { color: palette.textMuted }]}>
           Enter your 4-digit PIN to view your finances

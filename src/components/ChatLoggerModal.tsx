@@ -53,6 +53,7 @@ export function ChatLoggerModal({
   const {
     state,
     palette,
+    branding,
     balances,
     addTransaction,
     deleteTransaction,
@@ -195,7 +196,7 @@ export function ChatLoggerModal({
               </View>
               <View>
                 <Text style={[styles.headerTitle, { color: palette.textPrimary }]}>
-                  KFT Chat Log
+                  {branding.appName} Chat Log
                 </Text>
                 <Text style={[styles.headerSub, { color: palette.textMuted }]}>
                   Offline instant auto-logging

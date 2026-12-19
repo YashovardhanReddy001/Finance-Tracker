@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, type AppStateStatus, useColorScheme } from 'react-native';
-import { createEmptyFinanceState } from '../constants/defaults';
+import { createEmptyFinanceState, DEFAULT_APP_BRANDING } from '../constants/defaults';
+import { resolveBranding } from '../utils/branding';
 import { resolvePalette, type ThemePalette } from '../constants/theme';
 import {
   loadLockStatus,
@@ -12,6 +13,7 @@ import { loadFinanceState, saveFinanceState } from '../storage/repository';
 import { createSampleFinanceState } from '../storage/sampleData';
 import type {
   Account,
+  AppBranding,
   Budget,
   Category,
   FinanceState,
@@ -94,6 +96,7 @@ interface FinanceContextValue {
   retryLoadStorage: () => Promise<boolean>;
   retrySaveStorage: () => Promise<boolean>;
   palette: ThemePalette;
+  branding: AppBranding;
   selectedMonthKey: string;
   setSelectedMonthKey: (monthKey: string) => void;
   balances: Record<string, number>;
@@ -130,6 +133,8 @@ interface FinanceContextValue {
   contributeToGoal: (goalId: string, amountPaise: number, accountId?: string) => void;
 
   setThemePreference: (pref: ThemePreference) => void;
+  updateBranding: (patch: Partial<AppBranding>) => void;
+  resetBranding: () => void;
   loadSampleData: () => void;
   resetAllData: () => void;
   restoreState: (nextState: FinanceState) => void;
@@ -311,6 +316,11 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const palette = useMemo(
     () => resolvePalette(state.themePreference, systemScheme),
     [state.themePreference, systemScheme]
+  );
+
+  const branding = useMemo(
+    () => resolveBranding(state.branding),
+    [state.branding]
   );
 
   const balances = useMemo(
@@ -812,6 +822,28 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     [commitState]
   );
 
+  const updateBranding = useCallback(
+    (patch: Partial<AppBranding>) => {
+      triggerSuccessHaptic();
+      commitState((prev) => {
+        const current = resolveBranding(prev.branding);
+        return {
+          ...prev,
+          branding: resolveBranding({ ...current, ...patch }),
+        };
+      });
+    },
+    [commitState]
+  );
+
+  const resetBranding = useCallback(() => {
+    triggerLightHaptic();
+    commitState((prev) => ({
+      ...prev,
+      branding: { ...DEFAULT_APP_BRANDING },
+    }));
+  }, [commitState]);
+
   const loadSampleData = useCallback(() => {
     triggerSuccessHaptic();
     const sample = createSampleFinanceState();
@@ -819,6 +851,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     commitState((prev) => ({
       ...sample,
       themePreference: prev.themePreference,
+      branding: prev.branding ?? { ...DEFAULT_APP_BRANDING },
     }));
   }, [commitState]);
 
@@ -929,6 +962,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       retryLoadStorage,
       retrySaveStorage,
       palette,
+      branding,
       selectedMonthKey,
       setSelectedMonthKey,
       balances,
@@ -958,6 +992,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       deleteSavingsGoal,
       contributeToGoal,
       setThemePreference,
+      updateBranding,
+      resetBranding,
       loadSampleData,
       resetAllData,
       restoreState,
@@ -979,6 +1015,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       retryLoadStorage,
       retrySaveStorage,
       palette,
+      branding,
       selectedMonthKey,
       balances,
       accountTypeTotals,
@@ -1007,6 +1044,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       deleteSavingsGoal,
       contributeToGoal,
       setThemePreference,
+      updateBranding,
+      resetBranding,
       loadSampleData,
       resetAllData,
       restoreState,

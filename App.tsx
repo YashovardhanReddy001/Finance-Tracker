@@ -30,6 +30,7 @@ function MainApp() {
   const {
     isLoading,
     palette,
+    branding,
     dueBillsCount,
     lockStatus,
     isLocked,
@@ -216,6 +217,7 @@ function MainApp() {
         >
           <LockScreen
             palette={palette}
+            branding={branding}
             biometricEnabled={lockStatus.config.biometricEnabled}
             biometricAvailable={lockStatus.biometricAvailable}
             biometricLabel={lockStatus.biometricLabel}

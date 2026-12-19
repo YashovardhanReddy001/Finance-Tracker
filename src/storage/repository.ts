@@ -6,6 +6,7 @@ import {
   createEmptyFinanceState,
 } from '../constants/defaults';
 import type { FinanceState } from '../types/finance';
+import { resolveBranding } from '../utils/branding';
 
 const STORAGE_KEY = 'kft_finance_state_v1';
 const BACKUP_STORAGE_KEY = 'kft_finance_state_backup_v1';
@@ -26,6 +27,7 @@ function parseFinanceStatePayload(raw: string): FinanceState {
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     themePreference: obj.themePreference ?? fallback.themePreference,
+    branding: resolveBranding(obj.branding),
     accounts:
       Array.isArray(obj.accounts) && obj.accounts.length > 0
         ? obj.accounts

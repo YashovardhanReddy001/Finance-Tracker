@@ -35,8 +35,9 @@ All financial math uses **integer paise** (`100 paise = ₹1`) to prevent floati
 - Expense / Income category breakdown donut chart.
 - Monthly highlights: Top Expense Category, Largest Single Expense, and month-over-month spend comparison.
 
-### 5. Accounts, Backup & Export (`AccountsSettingsScreen`)
-- Manage Bank, Digital Wallet, Cash, and Credit Card accounts (add, edit, set opening balance, archive/restore).
+### 5. Accounts, Branding, Backup & Export (`AccountsSettingsScreen`)
+- Customize **App Name**, optional **Subtitle**, and **Avatar** (Default logo, Initials monogram, Icon badge, or Custom Photo).
+- Manage Bank, Digital Wallet, Cash, and Credit Card accounts (add, rename Primary/Secondary or any account, edit opening balance, archive/restore).
 - Create and delete custom expense/income categories (two-tap confirmation on delete).
 - **Exports**:
   - **CSV Ledger** (`kft-ledger-YYYY-MM-DD.csv`) — RFC 4180 compliant.
@@ -75,10 +76,10 @@ All financial math uses **integer paise** (`100 paise = ₹1`) to prevent floati
 ```text
 finance-tracker-app/
 ├── App.tsx                          # Root shell, AppState lock/curtain lifecycle, startup cache cleanup
-├── app.json                         # Expo config (v1.1.0, com.kyr.kft, zero background permissions)
+├── app.json                         # Expo config (v1.1.1, com.kyr.kft, zero background permissions)
 ├── package.json                     # Dependencies & scripts (typecheck, test, start, android, web)
 ├── kft-laptop-viewer.html           # Standalone offline desktop companion viewer
-├── KFT-v1.1.0.apk                   # Prebuilt Android release APK (arm64-v8a + armeabi-v7a)
+├── KFT-v1.1.1.apk                   # Prebuilt Android release APK (arm64-v8a + armeabi-v7a)
 ├── src/
 │   ├── components/                  # BottomNavBar, Charts, ChatLoggerModal, LockScreen, QuickAddModal, etc.
 │   ├── constants/                   # Default accounts, categories, theme palettes, spacing/radii
@@ -86,8 +87,8 @@ finance-tracker-app/
 │   ├── screens/                     # Dashboard, Ledger, Planning, Insights, Accounts & Settings
 │   ├── storage/                     # AsyncStorage repository (with mirror), SecureStore appLock, sampleData
 │   ├── types/finance.ts             # TypeScript models (schema v1)
-│   └── utils/                       # analytics, backup, chatParser, currency, date, fileAdapter, pinLogic
-└── tests/                           # Node tsx unit test suite (27 tests)
+│   └── utils/                       # analytics, backup, branding, chatParser, currency, date, fileAdapter, pinLogic
+└── tests/                           # Node tsx unit test suite (32 tests)
 ```
 
 ---
@@ -101,7 +102,7 @@ npm install
 # Run TypeScript typechecking
 npm run typecheck
 
-# Run unit tests (27 tests via tsx --test)
+# Run unit tests (32 tests via tsx --test)
 npm test
 
 # Start Expo dev server / Web preview
@@ -113,7 +114,7 @@ npm run web
 
 ## Android APK Build & Size Notes
 
-- Current release artifact: **`KFT-v1.1.0.apk`** (`versionCode 2`, `versionName "1.1.0"`, `minSdkVersion 24`, `targetSdkVersion 36`, `compileSdkVersion 37`).
+- Current release artifact: **`KFT-v1.1.1.apk`** (`versionCode 3`, `versionName "1.1.1"`, `minSdkVersion 24`, `targetSdkVersion 36`, `compileSdkVersion 37`).
 - Built with `.\gradlew.bat assembleRelease "-PreactNativeArchitectures=armeabi-v7a,arm64-v8a" --no-daemon` inside `android/`.
 - **Why the APK is ~38 MB**: Your app's Hermes JS bundle (`assets/index.android.bundle`) is ~1.99 MB. ~29.16 MB (~80%) comes from bundling uncompressed `.so` native libraries (`expo.useLegacyPackaging=false` in `android/gradle.properties`) for both `arm64-v8a` (17.19 MB) and `armeabi-v7a` (11.97 MB) so both 64-bit and 32-bit Android devices are supported without extracting native libraries on install.
 - **Windows long-path note**: If building on Windows in a deep directory exceeds Ninja's 260-character path limit during CMake compilation, temporarily set a short `buildStagingDirectory` (e.g., `E:/kft-cxx`) and `-DCMAKE_OBJECT_PATH_MAX=245` during the Gradle build.

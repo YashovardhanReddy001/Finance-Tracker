@@ -122,3 +122,91 @@ export async function cleanupExportCache(): Promise<void> {
     // Ignore cache enumeration errors on startup
   }
 }
+
+const CUSTOM_AVATAR_PREFIX = 'kft-custom-avatar-';
+
+export async function cleanupCustomAvatars(keepUri?: string): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    const docDir = Paths.document;
+    if (!docDir.exists) return;
+    for (const entry of docDir.list()) {
+      if (
+        entry instanceof File &&
+        entry.name.startsWith(CUSTOM_AVATAR_PREFIX) &&
+        entry.uri !== keepUri
+      ) {
+        try {
+          entry.delete();
+        } catch {
+          // Best-effort cleanup
+        }
+      }
+    }
+  } catch {
+    // Ignore document directory enumeration errors
+  }
+}
+
+function readBlobAsDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Could not read image data.'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Failed to read selected image.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function pickCustomAvatarImage(): Promise<
+  { canceled: true } | { canceled: false; uri: string } | { canceled: false; error: string }
+> {
+  beginAutoLockSuppression();
+  try {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ['image/*'],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+
+    if (result.canceled || !result.assets || result.assets.length === 0) {
+      return { canceled: true };
+    }
+
+    const asset = result.assets[0];
+
+    if (Platform.OS === 'web') {
+      const blob = asset.file ?? (await (await fetch(asset.uri)).blob());
+      if (blob.size > 512 * 1024) {
+        return {
+          canceled: false,
+          error: 'Please choose an image under 512 KB for web storage.',
+        };
+      }
+      const dataUrl = await readBlobAsDataUrl(blob);
+      return { canceled: false, uri: dataUrl };
+    }
+
+    const rawExt = asset.name.split('.').pop()?.toLowerCase() ?? 'png';
+    const safeExt = /^[a-z0-9]{2,5}$/.test(rawExt) ? rawExt : 'png';
+    const srcFile = new File(asset.uri);
+    const destFile = new File(
+      Paths.document,
+      `${CUSTOM_AVATAR_PREFIX}${Date.now()}.${safeExt}`
+    );
+    await srcFile.copy(destFile);
+    await cleanupCustomAvatars(destFile.uri);
+    return { canceled: false, uri: destFile.uri };
+  } catch (err) {
+    const reason =
+      err instanceof Error ? err.message : 'Could not load selected image.';
+    return { canceled: false, error: reason };
+  } finally {
+    endAutoLockSuppression(1500);
+  }
+}

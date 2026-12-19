@@ -76,9 +76,21 @@ export interface SavingsGoal {
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
+export type AppAvatarPreset = 'default' | 'monogram' | 'icon' | 'image';
+
+export interface AppBranding {
+  appName: string;
+  appSubtitle: string;
+  avatarType: AppAvatarPreset;
+  avatarIcon?: string;
+  avatarColor?: string;
+  avatarUri?: string;
+}
+
 export interface FinanceState {
   schemaVersion: number;
   themePreference: ThemePreference;
+  branding?: AppBranding;
   accounts: Account[];
   categories: Category[];
   transactions: Transaction[];

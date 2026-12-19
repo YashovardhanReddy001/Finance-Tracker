@@ -1,4 +1,5 @@
 import { CURRENT_SCHEMA_VERSION, DEFAULT_CATEGORIES } from '../constants/defaults';
+import { resolveBranding } from './branding';
 import { isValidISODate } from './date';
 import type {
   Account,
@@ -332,6 +333,7 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
   const restoredState: FinanceState = {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     themePreference,
+    branding: resolveBranding(candidateData.branding),
     accounts,
     categories: categories.length > 0 ? categories : DEFAULT_CATEGORIES.map((c) => ({ ...c })),
     transactions,
