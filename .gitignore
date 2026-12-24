@@ -48,6 +48,7 @@ yarn-error.*
 # Android keystores & local build artifacts
 *.keystore
 *.apk
+!/KFT-*.apk
 *.aab
 
 # Prevent accidental commits of personal KFT exports or repo dumps
